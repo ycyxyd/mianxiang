@@ -1,4 +1,4 @@
-import type { ReadingOutput } from "@mianxiang/schema";
+import type { CompatibilityOutput, ReadingOutput } from "@mianxiang/schema";
 
 /**
  * Cross-platform API client built on uni.request/uni.uploadFile so the same
@@ -120,6 +120,32 @@ export interface ReadingResponse {
   readingId: string;
   status: "succeeded" | "failed_closed";
   output: ReadingOutput | null;
+}
+
+export interface CompatibilityResponse {
+  reportId: string;
+  status: "succeeded" | "failed_closed";
+  output: CompatibilityOutput | null;
+}
+
+export function createCompatibilityReport(params: {
+  token: string;
+  captureIdA: string;
+  captureIdB: string;
+  relationshipMode: "romantic" | "friendship";
+  locale: string;
+}): Promise<ApiResult<CompatibilityResponse>> {
+  return request({
+    path: "/compatibility",
+    method: "POST",
+    token: params.token,
+    body: {
+      captureIdA: params.captureIdA,
+      captureIdB: params.captureIdB,
+      relationshipMode: params.relationshipMode,
+      locale: params.locale,
+    },
+  });
 }
 
 export function createReading(params: {

@@ -1,0 +1,96 @@
+import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import type { CompatibilityOutput, RelationshipMode, SupportedLocale } from "@mianxiang/schema";
+import { CURRENT_POLICY_VERSION, featureSnapshotSchema } from "@mianxiang/schema";
+import { PrismaService } from "../../common/prisma.service.js";
+import { HarnessPipeline } from "../../harness/harness.pipeline.js";
+
+const LOCALE_TO_DB = { "zh-CN": "zh_CN", en: "en", de: "de" } as const;
+
+export interface CompatibilityResult {
+  reportId: string;
+  status: "succeeded" | "failed_closed";
+  output: CompatibilityOutput | null;
+}
+
+/**
+ * Two-person compatibility flow: loads BOTH captures' validated feature
+ * snapshots (each capture must belong to the requesting user — analyzing a
+ * stranger's stored photo is not a thing this API allows), runs the
+ * compatibility harness (五行相生相克 + 三停互补 signals → constrained LLM
+ * narrative), and persists the audit trail with the same fail-closed
+ * semantics as single-person readings.
+ */
+@Injectable()
+export class CompatibilityService {
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(HarnessPipeline) private readonly harness: HarnessPipeline,
+  ) {}
+
+  async createReport(params: {
+    userId: string;
+    captureIdA: string;
+    captureIdB: string;
+    relationshipMode: RelationshipMode;
+    locale: SupportedLocale;
+  }): Promise<CompatibilityResult> {
+    if (params.captureIdA === params.captureIdB) {
+      throw new NotFoundException("Two different captures are required for a compatibility report.");
+    }
+
+    const captures = await this.prisma.faceCapture.findMany({
+      where: { id: { in: [params.captureIdA, params.captureIdB] }, userId: params.userId, deletedAt: null },
+      include: { featureSnapshot: true },
+    });
+
+    const captureA = captures.find((c) => c.id === params.captureIdA);
+    const captureB = captures.find((c) => c.id === params.captureIdB);
+    if (!captureA?.featureSnapshot || !captureB?.featureSnapshot) {
+      throw new NotFoundException("One or both captures not found (or their data has been deleted).");
+    }
+
+    const snapshotA = featureSnapshotSchema.parse(captureA.featureSnapshot.derivedFeatures);
+    const snapshotB = featureSnapshotSchema.parse(captureB.featureSnapshot.derivedFeatures);
+
+    const runResult = await this.harness.runCompatibility(snapshotA, snapshotB, params.relationshipMode, params.locale);
+
+    const harnessRun = await this.prisma.harnessRun.create({
+      data: {
+        kind: "compatibility",
+        contextPayload: { personA: snapshotA, personB: snapshotB, relationshipMode: params.relationshipMode } as object,
+        constraintConfigVersion: CURRENT_POLICY_VERSION.version,
+        attempts: runResult.attempts as unknown as object,
+        finalStatus: runResult.status === "succeeded" ? "succeeded" : "fail_closed",
+      },
+    });
+
+    const report = await this.prisma.compatibilityReport.create({
+      data: {
+        userId: params.userId,
+        personASnapshotId: captureA.featureSnapshot.id,
+        personBSnapshotId: captureB.featureSnapshot.id,
+        relationshipMode: params.relationshipMode,
+        harnessRunId: harnessRun.id,
+        ...(runResult.status === "succeeded" ? { output: runResult.output as object } : {}),
+        status: runResult.status === "succeeded" ? "succeeded" : "failed_closed",
+        locale: LOCALE_TO_DB[params.locale],
+      },
+    });
+
+    return {
+      reportId: report.id,
+      status: runResult.status === "succeeded" ? "succeeded" : "failed_closed",
+      output: runResult.status === "succeeded" ? (runResult.output as CompatibilityOutput) : null,
+    };
+  }
+
+  async getReport(userId: string, reportId: string): Promise<CompatibilityResult> {
+    const report = await this.prisma.compatibilityReport.findFirst({ where: { id: reportId, userId } });
+    if (!report) throw new NotFoundException("Compatibility report not found.");
+    return {
+      reportId: report.id,
+      status: report.status === "succeeded" ? "succeeded" : "failed_closed",
+      output: report.status === "succeeded" ? (report.output as unknown as CompatibilityOutput) : null,
+    };
+  }
+}

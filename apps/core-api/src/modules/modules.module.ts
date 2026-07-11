@@ -10,6 +10,8 @@ import { CapturesController } from "./captures/captures.controller.js";
 import { CapturesService } from "./captures/captures.service.js";
 import { ReadingsController } from "./readings/readings.controller.js";
 import { ReadingsService } from "./readings/readings.service.js";
+import { CompatibilityController } from "./compatibility/compatibility.controller.js";
+import { CompatibilityService } from "./compatibility/compatibility.service.js";
 import { VisionClientService } from "../vision/vision-client.service.js";
 import { FeatureExtractionService } from "../vision/feature-extraction.service.js";
 import { STORAGE_PROVIDER_TOKEN } from "../providers/storage/storage-provider.interface.js";
@@ -17,7 +19,7 @@ import { createStorageProvider } from "../providers/storage/storage.factory.js";
 
 @Module({
   imports: [HarnessModule],
-  controllers: [AuthController, ConsentController, CapturesController, ReadingsController],
+  controllers: [AuthController, ConsentController, CapturesController, ReadingsController, CompatibilityController],
   providers: [
     PrismaService,
     JwtService,
@@ -26,6 +28,7 @@ import { createStorageProvider } from "../providers/storage/storage.factory.js";
     FeatureExtractionService,
     CapturesService,
     ReadingsService,
+    CompatibilityService,
     RetentionService,
     {
       provide: STORAGE_PROVIDER_TOKEN,

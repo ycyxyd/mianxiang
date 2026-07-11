@@ -28,6 +28,28 @@
         "navigationBarTitleText": "解读结果"
         // #endif
       }
+    },
+    {
+      "path": "pages/compatibility/compatibility",
+      "style": {
+        // #ifdef MP-WEIXIN
+        "navigationBarTitleText": "默契匹配"
+        // #endif
+        // #ifndef MP-WEIXIN
+        "navigationBarTitleText": "姻缘 / 交友匹配"
+        // #endif
+      }
+    },
+    {
+      "path": "pages/compatibility/result",
+      "style": {
+        // #ifdef MP-WEIXIN
+        "navigationBarTitleText": "匹配结果"
+        // #endif
+        // #ifndef MP-WEIXIN
+        "navigationBarTitleText": "相合度解读"
+        // #endif
+      }
     }
   ],
   "globalStyle": {

@@ -16,7 +16,7 @@ const slides = computed(() => [
   { title: copy.compatibilityEntryTitle, subtitle: copy.compatibilityLowScoreReassurance, seal: "合" },
 ]);
 
-async function onStart() {
+async function startFlow(url: string) {
   consenting.value = true;
   consentError.value = null;
   const ok = await session.ensureConsent();
@@ -25,8 +25,11 @@ async function onStart() {
     consentError.value = session.lastError ?? copy.configurationErrorBody;
     return;
   }
-  uni.navigateTo({ url: "/pages/capture/capture" });
+  uni.navigateTo({ url });
 }
+
+const onStart = () => startFlow("/pages/capture/capture");
+const onStartCompatibility = () => startFlow("/pages/compatibility/compatibility");
 </script>
 
 <template>
@@ -51,6 +54,9 @@ async function onStart() {
       <text class="consent-body">{{ copy.consentBody }}</text>
       <button class="cta" :disabled="consenting" @click="onStart">
         {{ consenting ? "…" : copy.consentAccept }}
+      </button>
+      <button class="cta secondary-cta" :disabled="consenting" @click="onStartCompatibility">
+        {{ copy.compatibilityEntryCta }}
       </button>
       <text v-if="consentError" class="error">{{ consentError }}</text>
     </view>
@@ -186,6 +192,13 @@ async function onStart() {
   &[disabled] {
     opacity: 0.6;
   }
+}
+
+.secondary-cta {
+  margin-top: 0;
+  background: #fffdf9;
+  color: $mx-vermilion;
+  border: 2rpx solid $mx-vermilion;
 }
 
 .error {

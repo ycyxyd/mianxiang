@@ -1,0 +1,264 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { createCompatibilityReport, uploadCapture } from "../../api/client";
+import { currentSurface, detectLocale, useCopy } from "../../i18n";
+import { useSessionStore } from "../../stores/session";
+
+const copy = useCopy();
+const session = useSessionStore();
+
+interface PersonSlot {
+  previewPath: string | null;
+  captureId: string | null;
+}
+
+const personA = ref<PersonSlot>({ previewPath: null, captureId: null });
+const personB = ref<PersonSlot>({ previewPath: null, captureId: null });
+const relationshipMode = ref<"romantic" | "friendship">("friendship");
+const busy = ref(false);
+const statusLabel = ref<string | null>(null);
+const errorMessage = ref<string | null>(null);
+
+const canAnalyze = computed(() => personA.value.previewPath !== null && personB.value.previewPath !== null && !busy.value);
+
+function choosePhoto(slot: "a" | "b") {
+  errorMessage.value = null;
+  uni.chooseImage({
+    count: 1,
+    sizeType: ["compressed"],
+    sourceType: ["album", "camera"],
+    success: (res) => {
+      const target = slot === "a" ? personA : personB;
+      target.value = { previewPath: res.tempFilePaths[0] ?? null, captureId: null };
+    },
+  });
+}
+
+async function uploadSlot(slot: PersonSlot): Promise<string | null> {
+  if (slot.captureId) return slot.captureId;
+  if (!slot.previewPath || !session.token || !session.consentRecordId) return null;
+
+  const upload = await uploadCapture({
+    token: session.token,
+    filePath: slot.previewPath,
+    consentRecordId: session.consentRecordId,
+    platformSurface: currentSurface(),
+    captureSource: "upload",
+  });
+  if (upload.kind !== "ok") {
+    errorMessage.value = upload.kind === "configuration_required" ? copy.configurationErrorBody : upload.message;
+    return null;
+  }
+  return upload.data.captureId;
+}
+
+async function onAnalyze() {
+  if (!canAnalyze.value) return;
+  if (!session.token || !session.consentRecordId) {
+    uni.reLaunch({ url: "/pages/index/index" });
+    return;
+  }
+
+  busy.value = true;
+  errorMessage.value = null;
+  statusLabel.value = copy.analyzingLabel;
+
+  const captureIdA = await uploadSlot(personA.value);
+  if (!captureIdA) {
+    busy.value = false;
+    statusLabel.value = null;
+    return;
+  }
+  personA.value.captureId = captureIdA;
+
+  const captureIdB = await uploadSlot(personB.value);
+  if (!captureIdB) {
+    busy.value = false;
+    statusLabel.value = null;
+    return;
+  }
+  personB.value.captureId = captureIdB;
+
+  const report = await createCompatibilityReport({
+    token: session.token,
+    captureIdA,
+    captureIdB,
+    relationshipMode: relationshipMode.value,
+    locale: detectLocale(),
+  });
+
+  busy.value = false;
+  statusLabel.value = null;
+
+  if (report.kind !== "ok") {
+    errorMessage.value = report.kind === "configuration_required" ? copy.configurationErrorBody : report.message;
+    return;
+  }
+  if (report.data.status !== "succeeded" || !report.data.output) {
+    errorMessage.value = copy.configurationErrorTitle;
+    return;
+  }
+
+  uni.setStorageSync("mx-last-compatibility", JSON.stringify(report.data));
+  uni.navigateTo({ url: "/pages/compatibility/result" });
+}
+</script>
+
+<template>
+  <view class="compat">
+    <text class="title">{{ copy.compatibilityEntryTitle }}</text>
+
+    <view class="slots">
+      <view class="slot" @click="choosePhoto('a')">
+        <image v-if="personA.previewPath" :src="personA.previewPath" mode="aspectFill" class="slot-image" />
+        <view v-else class="slot-placeholder">
+          <view class="placeholder-frame" />
+          <text class="slot-hint">TA · 1</text>
+        </view>
+      </view>
+      <view class="slot-divider">×</view>
+      <view class="slot" @click="choosePhoto('b')">
+        <image v-if="personB.previewPath" :src="personB.previewPath" mode="aspectFill" class="slot-image" />
+        <view v-else class="slot-placeholder">
+          <view class="placeholder-frame" />
+          <text class="slot-hint">TA · 2</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="mode-toggle">
+      <view class="mode" :class="{ active: relationshipMode === 'romantic' }" @click="relationshipMode = 'romantic'">
+        💕 {{ detectLocale() === 'zh-CN' ? '缘分匹配' : detectLocale() === 'de' ? 'Romantisch' : 'Romantic' }}
+      </view>
+      <view class="mode" :class="{ active: relationshipMode === 'friendship' }" @click="relationshipMode = 'friendship'">
+        🤝 {{ detectLocale() === 'zh-CN' ? '朋友匹配' : detectLocale() === 'de' ? 'Freundschaft' : 'Friendship' }}
+      </view>
+    </view>
+
+    <button class="cta" :disabled="!canAnalyze" @click="onAnalyze">
+      {{ busy ? statusLabel ?? "…" : copy.compatibilityEntryCta }}
+    </button>
+
+    <text v-if="errorMessage" class="error">{{ errorMessage }}</text>
+    <text class="footer">{{ copy.compatibilityLowScoreReassurance }}</text>
+  </view>
+</template>
+
+<style scoped lang="scss">
+.compat {
+  min-height: 100vh;
+  padding: 48rpx 40rpx 60rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 40rpx;
+  background: $mx-paper;
+}
+
+.title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: $mx-ink;
+}
+
+.slots {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.slot {
+  flex: 1;
+  height: 420rpx;
+  border-radius: $mx-radius-card;
+  overflow: hidden;
+  background: #fffdf9;
+  border: 2rpx dashed rgba(184, 148, 90, 0.6);
+  box-shadow: $mx-shadow-card;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slot-image {
+  width: 100%;
+  height: 100%;
+}
+
+.slot-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.placeholder-frame {
+  width: 140rpx;
+  height: 180rpx;
+  border: 4rpx solid rgba(184, 148, 90, 0.5);
+  border-radius: 70rpx 70rpx 56rpx 56rpx;
+}
+
+.slot-hint {
+  font-size: 24rpx;
+  color: #a89f92;
+}
+
+.slot-divider {
+  font-size: 48rpx;
+  color: $mx-vermilion;
+  font-weight: 700;
+}
+
+.mode-toggle {
+  display: flex;
+  gap: 20rpx;
+}
+
+.mode {
+  flex: 1;
+  text-align: center;
+  padding: 20rpx 0;
+  border-radius: 999rpx;
+  background: #fffdf9;
+  border: 2rpx solid rgba(184, 148, 90, 0.4);
+  font-size: 28rpx;
+  color: $mx-ink-soft;
+
+  &.active {
+    background: $mx-vermilion;
+    border-color: $mx-vermilion;
+    color: #fff;
+    font-weight: 600;
+  }
+}
+
+.cta {
+  background: $mx-vermilion;
+  color: #fff;
+  font-size: 32rpx;
+  font-weight: 600;
+  border-radius: 999rpx;
+
+  &::after {
+    border: none;
+  }
+
+  &[disabled] {
+    opacity: 0.5;
+  }
+}
+
+.error {
+  color: $mx-vermilion-deep;
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
+.footer {
+  margin-top: auto;
+  font-size: 22rpx;
+  color: #a89f92;
+  text-align: center;
+  line-height: 1.6;
+}
+</style>

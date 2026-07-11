@@ -14,7 +14,7 @@ test.describe("landing page", () => {
     await expect(page.locator(".hero-title")).toContainText("面相");
     await expect(page.locator(".banner")).toBeVisible();
     await expect(page.locator(".slide-title").first()).toBeVisible();
-    await expect(page.locator(".consent-card .cta")).toBeVisible();
+    await expect(page.locator(".consent-card .cta:not(.secondary-cta)")).toBeVisible();
   });
 
   test("consent CTA creates a guest session + consent, then navigates to capture", async ({ page }) => {
@@ -28,7 +28,7 @@ test.describe("landing page", () => {
     );
 
     await page.goto("/");
-    await page.locator(".consent-card .cta").click();
+    await page.locator(".consent-card .cta:not(.secondary-cta)").click();
 
     await expect(page.locator(".capture .title")).toBeVisible();
   });
@@ -46,7 +46,7 @@ test.describe("landing page", () => {
     );
 
     await page.goto("/");
-    await page.locator(".consent-card .cta").click();
+    await page.locator(".consent-card .cta:not(.secondary-cta)").click();
 
     await expect(page.locator(".consent-card .error")).toBeVisible();
     await expect(page.locator(".capture")).toHaveCount(0);
