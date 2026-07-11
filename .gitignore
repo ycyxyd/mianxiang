@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+.DS_Store
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# vision-service
+apps/vision-service/**/__pycache__/
+apps/vision-service/.venv/
+apps/vision-service/models/*.task
+
+# uni-app build outputs
+apps/client/unpackage/
+apps/client/dist/

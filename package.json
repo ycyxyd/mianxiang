@@ -1,0 +1,23 @@
+{
+  "name": "mianxiang-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r --workspace-concurrency=1 build",
+    "test": "pnpm -r test",
+    "test:unit": "pnpm -r test:unit",
+    "test:e2e": "pnpm -r test:e2e",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "dev:core-api": "pnpm --filter @mianxiang/core-api start:dev",
+    "dev:client": "pnpm --filter @mianxiang/client dev:h5",
+    "prepare": "node -e \"try{require('husky')}catch(e){process.exit(0)}\""
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  },
+  "packageManager": "pnpm@11.6.0"
+}

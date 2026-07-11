@@ -1,0 +1,36 @@
+import { Module } from "@nestjs/common";
+import { PrismaService } from "../common/prisma.service.js";
+import { HarnessModule } from "../harness/harness.module.js";
+import { JwtService } from "./auth/jwt.service.js";
+import { SessionGuard } from "./auth/session.guard.js";
+import { AuthController } from "./auth/auth.controller.js";
+import { ConsentController } from "./consent/consent.controller.js";
+import { CapturesController } from "./captures/captures.controller.js";
+import { CapturesService } from "./captures/captures.service.js";
+import { ReadingsController } from "./readings/readings.controller.js";
+import { ReadingsService } from "./readings/readings.service.js";
+import { VisionClientService } from "../vision/vision-client.service.js";
+import { FeatureExtractionService } from "../vision/feature-extraction.service.js";
+import { STORAGE_PROVIDER_TOKEN } from "../providers/storage/storage-provider.interface.js";
+import { createStorageProvider } from "../providers/storage/storage.factory.js";
+
+@Module({
+  imports: [HarnessModule],
+  controllers: [AuthController, ConsentController, CapturesController, ReadingsController],
+  providers: [
+    PrismaService,
+    JwtService,
+    SessionGuard,
+    VisionClientService,
+    FeatureExtractionService,
+    CapturesService,
+    ReadingsService,
+    {
+      provide: STORAGE_PROVIDER_TOKEN,
+      // Fail-fast at bootstrap: an incomplete OSS/COS config prevents the app
+      // from starting rather than surfacing at first upload.
+      useFactory: () => createStorageProvider(process.env),
+    },
+  ],
+})
+export class DomainModulesModule {}

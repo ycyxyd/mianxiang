@@ -1,0 +1,241 @@
+// Core data model — see docs/architecture.md for the full entity-relationship
+// narrative. Every entity here maps directly to the domain model described
+// in the approved implementation plan (packages/schema types are the wire
+// contracts; this is the persistence shape).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlatformSurface {
+  weixin_mp
+  web
+  app_android
+  app_ios
+  app_harmony
+}
+
+enum SupportedLocale {
+  zh_CN
+  en
+  de
+}
+
+enum ConsentPurpose {
+  photo_processing
+  biometric_landmark_derivation
+  ai_narrative_generation
+}
+
+enum CaptureSource {
+  upload
+  camera
+}
+
+enum ModerationStatus {
+  pending
+  approved
+  rejected
+}
+
+enum ReadingStatus {
+  pending
+  succeeded
+  failed_closed
+}
+
+enum RelationshipMode {
+  romantic
+  friendship
+}
+
+enum HarnessKind {
+  reading
+  compatibility
+}
+
+enum HarnessRunStatus {
+  succeeded
+  fail_closed
+}
+
+enum PaymentProvider {
+  wechat_pay
+  alipay
+  apple_iap
+  google_play
+}
+
+enum OrderStatus {
+  pending
+  paid
+  failed
+  refunded
+}
+
+enum PushChannel {
+  jpush_device
+  weixin_subscribe_msg
+}
+
+model User {
+  id            String   @id @default(uuid())
+  wechatOpenId  String?  @unique
+  wechatUnionId String?  @unique
+  phoneHash     String?  @unique
+  locale        SupportedLocale @default(zh_CN)
+  createdAt     DateTime @default(now())
+
+  consentRecords       ConsentRecord[]
+  faceCaptures         FaceCapture[]
+  readings             Reading[]
+  compatibilityReports CompatibilityReport[]
+  orders               Order[]
+  pushSubscriptions    PushSubscription[]
+}
+
+model ConsentRecord {
+  id           String         @id @default(uuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id])
+  purpose      ConsentPurpose
+  policyVersion String
+  grantedAt    DateTime       @default(now())
+  revokedAt    DateTime?
+
+  faceCaptures FaceCapture[]
+
+  @@index([userId, purpose])
+}
+
+model FaceCapture {
+  id                 String            @id @default(uuid())
+  userId             String
+  user               User              @relation(fields: [userId], references: [id])
+  consentRecordId    String
+  consentRecord      ConsentRecord     @relation(fields: [consentRecordId], references: [id])
+  storageObjectKey   String
+  captureSource      CaptureSource
+  platformSurface    PlatformSurface
+  moderationStatus   ModerationStatus  @default(pending)
+  retentionExpiresAt DateTime
+  createdAt          DateTime          @default(now())
+  deletedAt          DateTime?
+
+  featureSnapshot LandmarkFeatureSnapshot?
+
+  @@index([userId])
+}
+
+model LandmarkFeatureSnapshot {
+  id                    String      @id @default(uuid())
+  captureId             String      @unique
+  capture               FaceCapture @relation(fields: [captureId], references: [id])
+  derivedFeatures       Json
+  rawLandmarksRef       String?
+  visionServiceVersion  String
+  ruleEngineVersion     String
+  computedAt            DateTime    @default(now())
+
+  readingsAsPrimary   Reading[]
+  compatibilityAsA    CompatibilityReport[] @relation("PersonA")
+  compatibilityAsB    CompatibilityReport[] @relation("PersonB")
+}
+
+model Reading {
+  id               String         @id @default(uuid())
+  userId           String
+  user             User           @relation(fields: [userId], references: [id])
+  featureSnapshotId String
+  featureSnapshot  LandmarkFeatureSnapshot @relation(fields: [featureSnapshotId], references: [id])
+  harnessRunId     String         @unique
+  harnessRun       HarnessRun     @relation(fields: [harnessRunId], references: [id])
+  output           Json?
+  status           ReadingStatus  @default(pending)
+  platformSurface  PlatformSurface
+  locale           SupportedLocale
+  createdAt        DateTime       @default(now())
+
+  @@index([userId])
+}
+
+model CompatibilityReport {
+  id                 String           @id @default(uuid())
+  userId             String
+  user               User             @relation(fields: [userId], references: [id])
+  personASnapshotId  String
+  personASnapshot    LandmarkFeatureSnapshot @relation("PersonA", fields: [personASnapshotId], references: [id])
+  personBSnapshotId  String
+  personBSnapshot    LandmarkFeatureSnapshot @relation("PersonB", fields: [personBSnapshotId], references: [id])
+  relationshipMode   RelationshipMode
+  harnessRunId       String           @unique
+  harnessRun         HarnessRun       @relation(fields: [harnessRunId], references: [id])
+  output             Json?
+  status             ReadingStatus    @default(pending)
+  locale             SupportedLocale
+  createdAt          DateTime         @default(now())
+
+  @@index([userId])
+}
+
+model HarnessRun {
+  id                    String            @id @default(uuid())
+  kind                  HarnessKind
+  contextPayload        Json
+  constraintConfigVersion String
+  attempts              Json
+  finalStatus           HarnessRunStatus
+  createdAt             DateTime          @default(now())
+
+  reading       Reading?
+  compatibility CompatibilityReport?
+}
+
+model AuditPolicyVersion {
+  version              String   @id
+  bannedClaimCategories Json
+  toneRequirement      String
+  effectiveDate        DateTime
+}
+
+model Order {
+  id              String          @id @default(uuid())
+  userId          String
+  user            User            @relation(fields: [userId], references: [id])
+  sku             String
+  amount          Int
+  currency        String          @default("CNY")
+  paymentProvider PaymentProvider?
+  status          OrderStatus     @default(pending)
+  createdAt       DateTime        @default(now())
+
+  transaction PaymentTransaction?
+}
+
+model PaymentTransaction {
+  id                  String   @id @default(uuid())
+  orderId             String   @unique
+  order               Order    @relation(fields: [orderId], references: [id])
+  providerRef         String
+  rawCallbackRedacted Json?
+  status              OrderStatus
+  reconciledAt        DateTime?
+  createdAt           DateTime @default(now())
+}
+
+model PushSubscription {
+  id       String      @id @default(uuid())
+  userId   String
+  user     User        @relation(fields: [userId], references: [id])
+  channel  PushChannel
+  token    String
+  platform PlatformSurface
+  active   Boolean     @default(true)
+
+  @@index([userId])
+}

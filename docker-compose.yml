@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mianxiang
+      POSTGRES_PASSWORD: mianxiang
+      POSTGRES_DB: mianxiang
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mianxiang"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  vision-service:
+    build:
+      context: ./apps/vision-service
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./apps/vision-service/models:/app/models
+    environment:
+      VISION_SERVICE_FACE_LANDMARKER_MODEL_PATH: models/face_landmarker.task
+      VISION_SERVICE_PORT: "8001"
+
+  core-api:
+    build:
+      context: .
+      dockerfile: apps/core-api/Dockerfile
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://mianxiang:mianxiang@postgres:5432/mianxiang
+      REDIS_URL: redis://redis:6379
+      VISION_SERVICE_URL: http://vision-service:8001
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      vision-service:
+        condition: service_started
+
+volumes:
+  postgres-data:

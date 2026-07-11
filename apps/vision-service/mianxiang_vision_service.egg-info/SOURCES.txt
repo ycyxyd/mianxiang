@@ -1,0 +1,16 @@
+pyproject.toml
+app/__init__.py
+app/config.py
+app/main.py
+app/mediapipe_runner.py
+app/models/__init__.py
+app/models/schemas.py
+app/moderation/__init__.py
+app/moderation/quality_gate.py
+app/routers/__init__.py
+app/routers/landmarks.py
+mianxiang_vision_service.egg-info/PKG-INFO
+mianxiang_vision_service.egg-info/SOURCES.txt
+mianxiang_vision_service.egg-info/dependency_links.txt
+mianxiang_vision_service.egg-info/requires.txt
+mianxiang_vision_service.egg-info/top_level.txt
