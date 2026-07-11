@@ -37,7 +37,8 @@
     "type-check": "vue-tsc --noEmit",
     "build": "uni build",
     "typecheck": "vue-tsc --noEmit",
-    "test": "echo \"client tests arrive with Playwright E2E in Phase 1 exit\" && exit 0"
+    "test": "playwright test --project=ui-smoke",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-4080420251103001",
@@ -68,6 +69,7 @@
     "@dcloudio/uni-cli-shared": "3.0.0-4080420251103001",
     "@dcloudio/uni-stacktracey": "3.0.0-4080420251103001",
     "@dcloudio/vite-plugin-uni": "3.0.0-4080420251103001",
+    "@playwright/test": "^1.61.1",
     "@vue/runtime-core": "^3.4.21",
     "@vue/tsconfig": "^0.1.3",
     "sass": "^1.101.0",

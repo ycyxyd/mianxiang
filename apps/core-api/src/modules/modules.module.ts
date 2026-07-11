@@ -5,6 +5,7 @@ import { JwtService } from "./auth/jwt.service.js";
 import { SessionGuard } from "./auth/session.guard.js";
 import { AuthController } from "./auth/auth.controller.js";
 import { ConsentController } from "./consent/consent.controller.js";
+import { RetentionService } from "./consent/retention.service.js";
 import { CapturesController } from "./captures/captures.controller.js";
 import { CapturesService } from "./captures/captures.service.js";
 import { ReadingsController } from "./readings/readings.controller.js";
@@ -25,6 +26,7 @@ import { createStorageProvider } from "../providers/storage/storage.factory.js";
     FeatureExtractionService,
     CapturesService,
     ReadingsService,
+    RetentionService,
     {
       provide: STORAGE_PROVIDER_TOKEN,
       // Fail-fast at bootstrap: an incomplete OSS/COS config prevents the app
