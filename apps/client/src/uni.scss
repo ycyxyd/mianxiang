@@ -1,0 +1,30 @@
+/* 设计语言：现代东方 — 墨(ink)、朱砂(vermilion)、鎏金(gold)、宣纸(paper)。
+   所有页面共享这些 token，保持五端视觉一致。 */
+
+$mx-ink: #1f1a17; // 墨黑 — 主文字/深色背景
+$mx-ink-soft: #4a4238; // 淡墨 — 次级文字
+$mx-vermilion: #c3392b; // 朱砂红 — 主行动色/印章
+$mx-vermilion-deep: #9e2b20;
+$mx-gold: #b8945a; // 鎏金 — 强调线/描边
+$mx-paper: #f7f3ec; // 宣纸底
+$mx-paper-warm: #efe7d9;
+$mx-jade: #3d7a68; // 玉青 — 辅助强调（成功态）
+
+$mx-radius-card: 24rpx;
+$mx-shadow-card: 0 8rpx 32rpx rgba(31, 26, 23, 0.08);
+
+/* uni-app 内置变量映射到本设计语言，保证三方组件风格统一 */
+$uni-color-primary: $mx-vermilion;
+$uni-color-success: $mx-jade;
+$uni-color-warning: $mx-gold;
+$uni-color-error: $mx-vermilion-deep;
+$uni-text-color: $mx-ink;
+$uni-text-color-inverse: #fff;
+$uni-text-color-grey: $mx-ink-soft;
+$uni-text-color-placeholder: #a89f92;
+$uni-text-color-disable: #c9c1b4;
+$uni-bg-color: #fffdf9;
+$uni-bg-color-grey: $mx-paper;
+$uni-bg-color-hover: $mx-paper-warm;
+$uni-bg-color-mask: rgba(31, 26, 23, 0.4);
+$uni-border-color: #ddd3c2;

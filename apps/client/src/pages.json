@@ -1,0 +1,44 @@
+{
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        // #ifdef MP-WEIXIN
+        "navigationBarTitleText": "识己 · AI人像洞察",
+        // #endif
+        // #ifndef MP-WEIXIN
+        "navigationBarTitleText": "面相 · AI东方面相洞察",
+        // #endif
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/capture/capture",
+      "style": {
+        "navigationBarTitleText": "上传照片"
+      }
+    },
+    {
+      "path": "pages/reading/reading",
+      "style": {
+        // #ifdef MP-WEIXIN
+        "navigationBarTitleText": "洞察结果"
+        // #endif
+        // #ifndef MP-WEIXIN
+        "navigationBarTitleText": "解读结果"
+        // #endif
+      }
+    }
+  ],
+  "globalStyle": {
+    // #ifdef MP-WEIXIN
+    "navigationBarTitleText": "识己",
+    // #endif
+    // #ifndef MP-WEIXIN
+    "navigationBarTitleText": "面相",
+    // #endif
+    "navigationBarTextStyle": "white",
+    "navigationBarBackgroundColor": "#1F1A17",
+    "backgroundColor": "#F7F3EC"
+  }
+}
