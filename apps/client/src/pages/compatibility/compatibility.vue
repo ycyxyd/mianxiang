@@ -10,10 +10,14 @@ const session = useSessionStore();
 interface PersonSlot {
   previewPath: string | null;
   captureId: string | null;
+  /** Optional palm photo — enables the 掌型互动 dimension when BOTH people provide one. */
+  palmPreviewPath: string | null;
+  palmCaptureId: string | null;
 }
 
-const personA = ref<PersonSlot>({ previewPath: null, captureId: null });
-const personB = ref<PersonSlot>({ previewPath: null, captureId: null });
+const emptySlot = (): PersonSlot => ({ previewPath: null, captureId: null, palmPreviewPath: null, palmCaptureId: null });
+const personA = ref<PersonSlot>(emptySlot());
+const personB = ref<PersonSlot>(emptySlot());
 
 type RelationshipMode =
   | "new_acquaintance"
@@ -42,29 +46,35 @@ const errorMessage = ref<string | null>(null);
 
 const canAnalyze = computed(() => personA.value.previewPath !== null && personB.value.previewPath !== null && !busy.value);
 
-function choosePhoto(slot: "a" | "b") {
+function choosePhoto(slot: "a" | "b", target: "face" | "palm" = "face") {
   errorMessage.value = null;
   uni.chooseImage({
     count: 1,
     sizeType: ["compressed"],
     sourceType: ["album", "camera"],
     success: (res) => {
-      const target = slot === "a" ? personA : personB;
-      target.value = { previewPath: res.tempFilePaths[0] ?? null, captureId: null };
+      const person = slot === "a" ? personA : personB;
+      const path = res.tempFilePaths[0] ?? null;
+      if (target === "palm") {
+        person.value.palmPreviewPath = path;
+        person.value.palmCaptureId = null;
+      } else {
+        person.value.previewPath = path;
+        person.value.captureId = null;
+      }
     },
   });
 }
 
-async function uploadSlot(slot: PersonSlot): Promise<string | null> {
-  if (slot.captureId) return slot.captureId;
-  if (!slot.previewPath || !session.token || !session.consentRecordId) return null;
-
+async function uploadPhoto(filePath: string, kind: "face" | "palm"): Promise<string | null> {
+  if (!session.token || !session.consentRecordId) return null;
   const upload = await uploadCapture({
     token: session.token,
-    filePath: slot.previewPath,
+    filePath,
     consentRecordId: session.consentRecordId,
     platformSurface: currentSurface(),
     captureSource: "upload",
+    kind,
   });
   if (upload.kind !== "ok") {
     errorMessage.value = upload.kind === "configuration_required" ? copy.configurationErrorBody : upload.message;
@@ -72,6 +82,20 @@ async function uploadSlot(slot: PersonSlot): Promise<string | null> {
   }
   return upload.data.captureId;
 }
+
+async function uploadSlot(slot: PersonSlot): Promise<string | null> {
+  if (slot.captureId) return slot.captureId;
+  if (!slot.previewPath) return null;
+  return uploadPhoto(slot.previewPath, "face");
+}
+
+/** Palms are strictly both-or-neither (the backend rejects one-sided palm data). */
+const palmsComplete = computed(
+  () => personA.value.palmPreviewPath !== null && personB.value.palmPreviewPath !== null,
+);
+const palmsPartial = computed(
+  () => (personA.value.palmPreviewPath !== null) !== (personB.value.palmPreviewPath !== null),
+);
 
 async function onAnalyze() {
   if (!canAnalyze.value) return;
@@ -100,10 +124,34 @@ async function onAnalyze() {
   }
   personB.value.captureId = captureIdB;
 
+  // Optional palm pair (掌型互动维度) — only when both people provided one.
+  let palmCaptureIdA: string | undefined;
+  let palmCaptureIdB: string | undefined;
+  if (palmsComplete.value) {
+    const palmA = personA.value.palmCaptureId ?? (await uploadPhoto(personA.value.palmPreviewPath!, "palm"));
+    if (!palmA) {
+      busy.value = false;
+      statusLabel.value = null;
+      return;
+    }
+    personA.value.palmCaptureId = palmA;
+
+    const palmB = personB.value.palmCaptureId ?? (await uploadPhoto(personB.value.palmPreviewPath!, "palm"));
+    if (!palmB) {
+      busy.value = false;
+      statusLabel.value = null;
+      return;
+    }
+    personB.value.palmCaptureId = palmB;
+    palmCaptureIdA = palmA;
+    palmCaptureIdB = palmB;
+  }
+
   const report = await createCompatibilityReport({
     token: session.token,
     captureIdA,
     captureIdB,
+    ...(palmCaptureIdA && palmCaptureIdB ? { palmCaptureIdA, palmCaptureIdB } : {}),
     relationshipMode: relationshipMode.value,
     locale: detectLocale(),
     platformSurface: currentSurface(),
@@ -160,6 +208,21 @@ async function onAnalyze() {
           <text class="slot-hint">TA · 2</text>
         </view>
       </view>
+    </view>
+
+    <view class="palm-row">
+      <text class="palm-row-title">{{ copy.palmAddonTitle }}</text>
+      <view class="palm-slots">
+        <view class="palm-mini" @click="choosePhoto('a', 'palm')">
+          <image v-if="personA.palmPreviewPath" :src="personA.palmPreviewPath" mode="aspectFill" class="palm-mini-image" />
+          <text v-else class="palm-mini-seal">掌 1</text>
+        </view>
+        <view class="palm-mini" @click="choosePhoto('b', 'palm')">
+          <image v-if="personB.palmPreviewPath" :src="personB.palmPreviewPath" mode="aspectFill" class="palm-mini-image" />
+          <text v-else class="palm-mini-seal">掌 2</text>
+        </view>
+      </view>
+      <text class="palm-row-hint">{{ palmsPartial ? "两人都需要提供掌心照片才会计入该维度" : copy.palmAddonHint }}</text>
     </view>
 
     <view class="mode-section">
@@ -250,6 +313,55 @@ async function onAnalyze() {
   font-size: 48rpx;
   color: $mx-vermilion;
   font-weight: 700;
+}
+
+.palm-row {
+  background: #fffdf9;
+  border: 2rpx solid rgba(184, 148, 90, 0.35);
+  border-radius: 20rpx;
+  padding: 24rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.palm-row-title {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: $mx-ink;
+}
+
+.palm-slots {
+  display: flex;
+  gap: 16rpx;
+}
+
+.palm-mini {
+  flex: 1;
+  height: 140rpx;
+  border: 2rpx dashed rgba(184, 148, 90, 0.5);
+  border-radius: 14rpx;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.palm-mini-image {
+  width: 100%;
+  height: 100%;
+}
+
+.palm-mini-seal {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: $mx-gold;
+}
+
+.palm-row-hint {
+  font-size: 20rpx;
+  color: $mx-ink-soft;
+  line-height: 1.5;
 }
 
 .mode-section {

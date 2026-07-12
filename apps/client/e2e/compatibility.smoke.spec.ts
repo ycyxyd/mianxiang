@@ -23,6 +23,8 @@ test.describe("compatibility flow", () => {
 
     await expect(page.locator(".compat .title")).toBeVisible();
     await expect(page.locator(".slot")).toHaveCount(2);
+    // Optional palm pair for the 掌型互动 dimension
+    await expect(page.locator(".palm-mini")).toHaveCount(2);
     // 新认识/朋友/同事/同学/恋人/夫妻/兄弟姐妹 — all seven declared relations
     await expect(page.locator(".mode")).toHaveCount(7);
     await expect(page.locator(".mode-prompt")).toBeVisible();
