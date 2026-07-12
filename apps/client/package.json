@@ -38,7 +38,8 @@
     "build": "uni build",
     "typecheck": "vue-tsc --noEmit",
     "test": "playwright test --project=ui-smoke",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:mp": "node e2e-mp/run.mjs"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-4080420251103001",
@@ -72,6 +73,7 @@
     "@playwright/test": "^1.61.1",
     "@vue/runtime-core": "^3.4.21",
     "@vue/tsconfig": "^0.1.3",
+    "miniprogram-automator": "^0.12.1",
     "sass": "^1.101.0",
     "typescript": "^4.9.4",
     "vite": "5.2.8",
