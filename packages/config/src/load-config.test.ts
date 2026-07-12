@@ -24,6 +24,7 @@ const validEnv: NodeJS.ProcessEnv = {
   JPUSH_MASTER_SECRET: "secret",
   WECHAT_MP_APP_ID: "wx000",
   WECHAT_MP_APP_SECRET: "secret",
+  WECHAT_MP_SUBSCRIBE_TEMPLATE_ID: "tmpl-000",
   WECHAT_PAY_MCH_ID: "1900000",
   WECHAT_PAY_API_V3_KEY: "a".repeat(32),
   WECHAT_PAY_APP_ID: "wx000",
