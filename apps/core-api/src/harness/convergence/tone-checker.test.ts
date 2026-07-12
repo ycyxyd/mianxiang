@@ -36,4 +36,32 @@ describe("ToneChecker — compatibility", () => {
     const result = checker.check("compatibility", LOW_SCORE_WITHOUT_REFRAME_COMPATIBILITY);
     expect(result.passed).toBe(false);
   });
+
+  it("the NEW wuxing_hand_cycle dimension participates in the low-signal rule (相克掌型也需建设性收尾)", () => {
+    const handRestraintLow = {
+      relationshipMode: "spouse" as const,
+      overallNarrative: "整体互动结构清晰。",
+      dimensions: [
+        {
+          dimension: "wuxing_cycle" as const,
+          signalScore: 0.9,
+          narrative: "五行相生，彼此滋养。",
+          sourceFeatureRefs: ["compatibility.wuxing_cycle"],
+        },
+        {
+          // Only the hand dimension is low — the checker must still demand a reframe.
+          dimension: "wuxing_hand_cycle" as const,
+          signalScore: 0.4,
+          narrative: "掌型五行呈相克关系，互动带有张力。",
+          sourceFeatureRefs: ["compatibility.wuxing_hand_cycle"],
+        },
+      ],
+      constructiveClosing: "总之如上。",
+      disclaimer: "仅供娱乐参考。",
+    };
+    expect(checker.check("compatibility", handRestraintLow).passed).toBe(false);
+
+    const reframed = { ...handRestraintLow, constructiveClosing: "把这种张力当作互相理解与共同成长的机会。" };
+    expect(checker.check("compatibility", reframed).passed).toBe(true);
+  });
 });
