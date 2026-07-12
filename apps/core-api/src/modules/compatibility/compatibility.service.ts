@@ -5,6 +5,7 @@ import { PrismaService } from "../../common/prisma.service.js";
 import { HarnessPipeline } from "../../harness/harness.pipeline.js";
 import { CreditsService } from "../credits/credits.service.js";
 import { COMPATIBILITY_CREDIT_COST } from "../orders/skus.js";
+import { PushService } from "../push/push.service.js";
 
 const LOCALE_TO_DB = { "zh-CN": "zh_CN", en: "en", de: "de" } as const;
 
@@ -28,6 +29,7 @@ export class CompatibilityService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(HarnessPipeline) private readonly harness: HarnessPipeline,
     @Inject(CreditsService) private readonly credits: CreditsService,
+    @Inject(PushService) private readonly push: PushService,
   ) {}
 
   async createReport(params: {
@@ -134,6 +136,11 @@ export class CompatibilityService {
         locale: LOCALE_TO_DB[params.locale],
       },
     });
+
+    if (runResult.status === "succeeded") {
+      // Fire-and-forget, same as readings: push failures never fail the report.
+      void this.push.notifyResultReady(params.userId, LOCALE_TO_DB[params.locale], "pages/compatibility/result");
+    }
 
     return {
       reportId: report.id,
