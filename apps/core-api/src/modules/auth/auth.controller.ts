@@ -1,6 +1,7 @@
 import { Body, Controller, Inject, Post } from "@nestjs/common";
 import { z } from "zod";
 import { PrismaService } from "../../common/prisma.service.js";
+import { CreditsService } from "../credits/credits.service.js";
 import { JwtService } from "./jwt.service.js";
 
 const guestSessionRequestSchema = z.object({
@@ -20,12 +21,14 @@ export class AuthController {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(JwtService) private readonly jwtService: JwtService,
+    @Inject(CreditsService) private readonly creditsService: CreditsService,
   ) {}
 
   @Post("guest")
   async createGuestSession(@Body() body: unknown): Promise<{ token: string; userId: string }> {
     const { locale } = guestSessionRequestSchema.parse(body ?? {});
     const user = await this.prisma.user.create({ data: { locale: LOCALE_TO_DB[locale] } });
+    await this.creditsService.grantSignupCredits(user.id);
     return { token: this.jwtService.sign({ userId: user.id }), userId: user.id };
   }
 }

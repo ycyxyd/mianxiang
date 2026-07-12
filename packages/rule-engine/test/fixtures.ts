@@ -1,5 +1,6 @@
 import type { LandmarkPoint } from "@mianxiang/schema";
 import { LANDMARK } from "../src/geometry/landmark-indices.js";
+import { HAND_LANDMARK } from "../src/geometry/hand-landmark-indices.js";
 
 /**
  * Builds a synthetic 468-point face mesh with a deliberately "textbook ideal"
@@ -52,6 +53,70 @@ export function buildIdealFaceLandmarks(): LandmarkPoint[] {
   set(LANDMARK.jawB, 0.7, 0.8);
   set(LANDMARK.cheekboneA, 0.25, 0.55);
   set(LANDMARK.cheekboneB, 0.75, 0.55);
+
+  return points;
+}
+
+/**
+ * Builds a synthetic 21-point hand with exact target proportions so palm
+ * geometry can be asserted against closed-form expected values. All finger
+ * segments are laid out as straight vertical polylines, so each finger's
+ * polyline length equals the plain MCP→TIP distance.
+ */
+export function buildHandLandmarks(params: {
+  /** palmLength / palmWidth */
+  aspectRatio: number;
+  /** middle-finger length / palmLength */
+  fingerPalmRatio: number;
+  /** index length / ring length (default 0.95) */
+  digitRatio2d4d?: number;
+  /** pinky length / ring length (default 0.8) */
+  pinkyRingRatio?: number;
+  /** thumb length / palm length (default 0.68) */
+  thumbPalmRatio?: number;
+}): LandmarkPoint[] {
+  const digitRatio = params.digitRatio2d4d ?? 0.95;
+  const pinkyRing = params.pinkyRingRatio ?? 0.8;
+  const thumbPalm = params.thumbPalmRatio ?? 0.68;
+
+  const palmWidth = 0.3;
+  const palmLength = params.aspectRatio * palmWidth;
+  const wristY = 0.9;
+  const mcpY = wristY - palmLength;
+
+  const middleLen = params.fingerPalmRatio * palmLength;
+  const ringLen = middleLen * 0.93;
+  const indexLen = ringLen * digitRatio;
+  const pinkyLen = ringLen * pinkyRing;
+  const thumbLen = thumbPalm * palmLength;
+
+  const points: LandmarkPoint[] = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 }));
+  const set = (index: number, x: number, y: number) => {
+    points[index] = { x, y, z: 0 };
+  };
+
+  const H = HAND_LANDMARK;
+  set(H.wrist, 0.5, wristY);
+
+  const finger = (mcp: number, pip: number, dip: number, tip: number, x: number, length: number) => {
+    set(mcp, x, mcpY);
+    set(pip, x, mcpY - length / 3);
+    set(dip, x, mcpY - (2 * length) / 3);
+    set(tip, x, mcpY - length);
+  };
+
+  finger(H.indexMcp, H.indexPip, H.indexDip, H.indexTip, 0.35, indexLen);
+  finger(H.middleMcp, H.middlePip, H.middleDip, H.middleTip, 0.5, middleLen);
+  finger(H.ringMcp, H.ringPip, H.ringDip, H.ringTip, 0.575, ringLen);
+  finger(H.pinkyMcp, H.pinkyPip, H.pinkyDip, H.pinkyTip, 0.65, pinkyLen);
+
+  // Thumb: straight vertical polyline on the radial side.
+  const thumbX = 0.28;
+  const thumbBaseY = wristY - 0.05;
+  set(H.thumbCmc, thumbX, thumbBaseY);
+  set(H.thumbMcp, thumbX, thumbBaseY - thumbLen / 3);
+  set(H.thumbIp, thumbX, thumbBaseY - (2 * thumbLen) / 3);
+  set(H.thumbTip, thumbX, thumbBaseY - thumbLen);
 
   return points;
 }

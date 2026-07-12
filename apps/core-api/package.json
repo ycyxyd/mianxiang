@@ -17,6 +17,8 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.32.1",
     "ali-oss": "^6.21.0",
+    "alipay-sdk": "^4.14.0",
+    "wechatpay-node-v3": "^2.2.1",
     "cos-nodejs-sdk-v5": "^2.14.6",
     "jsonwebtoken": "^9.0.2",
     "@mianxiang/config": "workspace:*",

@@ -18,6 +18,14 @@ export const content: CopyKeys = {
   compatibilityResultTitle: "Your compatibility reading",
   compatibilityLowScoreReassurance:
     "Physiognomy is only one lens on connection — relationships built with care often transcend what any single reading can predict.",
+  relationshipModePrompt: "What's your relationship?",
+  relationshipModeNewAcquaintance: "Just met",
+  relationshipModeFriend: "Friends",
+  relationshipModeColleague: "Colleagues",
+  relationshipModeClassmate: "Classmates",
+  relationshipModeRomantic: "Partners",
+  relationshipModeSpouse: "Married",
+  relationshipModeSibling: "Siblings",
   disclaimerFooter:
     "This content is generated from classical Chinese physiognomy theory and AI analysis, for cultural and entertainment purposes only — not fortune-telling, medical, relationship, or financial advice.",
   configurationErrorTitle: "Feature temporarily unavailable",

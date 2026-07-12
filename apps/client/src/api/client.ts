@@ -132,7 +132,7 @@ export function createCompatibilityReport(params: {
   token: string;
   captureIdA: string;
   captureIdB: string;
-  relationshipMode: "romantic" | "friendship";
+  relationshipMode: "new_acquaintance" | "friend" | "colleague" | "classmate" | "romantic" | "spouse" | "sibling";
   locale: string;
 }): Promise<ApiResult<CompatibilityResponse>> {
   return request({

@@ -3,6 +3,8 @@ import type { CompatibilityOutput, RelationshipMode, SupportedLocale } from "@mi
 import { CURRENT_POLICY_VERSION, featureSnapshotSchema } from "@mianxiang/schema";
 import { PrismaService } from "../../common/prisma.service.js";
 import { HarnessPipeline } from "../../harness/harness.pipeline.js";
+import { CreditsService } from "../credits/credits.service.js";
+import { COMPATIBILITY_CREDIT_COST } from "../orders/skus.js";
 
 const LOCALE_TO_DB = { "zh-CN": "zh_CN", en: "en", de: "de" } as const;
 
@@ -25,6 +27,7 @@ export class CompatibilityService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(HarnessPipeline) private readonly harness: HarnessPipeline,
+    @Inject(CreditsService) private readonly credits: CreditsService,
   ) {}
 
   async createReport(params: {
@@ -52,7 +55,14 @@ export class CompatibilityService {
     const snapshotA = featureSnapshotSchema.parse(captureA.featureSnapshot.derivedFeatures);
     const snapshotB = featureSnapshotSchema.parse(captureB.featureSnapshot.derivedFeatures);
 
+    // Same charge-then-reverse pattern as readings: consume before the run,
+    // reverse on fail-closed so nobody pays for a withheld result.
+    await this.credits.consume(params.userId, COMPATIBILITY_CREDIT_COST, "compatibility_consumed");
+
     const runResult = await this.harness.runCompatibility(snapshotA, snapshotB, params.relationshipMode, params.locale);
+    if (runResult.status !== "succeeded") {
+      await this.credits.refundConsumption(params.userId, COMPATIBILITY_CREDIT_COST);
+    }
 
     const harnessRun = await this.prisma.harnessRun.create({
       data: {

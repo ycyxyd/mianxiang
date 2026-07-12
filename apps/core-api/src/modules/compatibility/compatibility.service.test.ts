@@ -63,19 +63,24 @@ function buildFakes(harnessStatus: "succeeded" | "fail_closed") {
     }),
   } as unknown as HarnessPipeline;
 
-  return { prisma, harness, created };
+  const credits = {
+    consume: vi.fn().mockResolvedValue(undefined),
+    refundConsumption: vi.fn().mockResolvedValue(undefined),
+  };
+
+  return { prisma, harness, created, credits };
 }
 
 describe("CompatibilityService.createReport", () => {
   it("persists and returns a converged report", async () => {
-    const { prisma, harness } = buildFakes("succeeded");
-    const service = new CompatibilityService(prisma, harness);
+    const { prisma, harness, credits } = buildFakes("succeeded");
+    const service = new CompatibilityService(prisma, harness, credits as never);
 
     const result = await service.createReport({
       userId: "u1",
       captureIdA: CAPTURE_A,
       captureIdB: CAPTURE_B,
-      relationshipMode: "friendship",
+      relationshipMode: "friend",
       locale: "zh-CN",
     });
 
@@ -84,8 +89,8 @@ describe("CompatibilityService.createReport", () => {
   });
 
   it("fail_closed run persists WITHOUT output — no draft ever reaches the user-readable field", async () => {
-    const { prisma, harness, created } = buildFakes("fail_closed");
-    const service = new CompatibilityService(prisma, harness);
+    const { prisma, harness, created, credits } = buildFakes("fail_closed");
+    const service = new CompatibilityService(prisma, harness, credits as never);
 
     const result = await service.createReport({
       userId: "u1",
@@ -102,15 +107,15 @@ describe("CompatibilityService.createReport", () => {
   });
 
   it("rejects using the same capture twice", async () => {
-    const { prisma, harness } = buildFakes("succeeded");
-    const service = new CompatibilityService(prisma, harness);
+    const { prisma, harness, credits } = buildFakes("succeeded");
+    const service = new CompatibilityService(prisma, harness, credits as never);
 
     await expect(
       service.createReport({
         userId: "u1",
         captureIdA: CAPTURE_A,
         captureIdB: CAPTURE_A,
-        relationshipMode: "friendship",
+        relationshipMode: "friend",
         locale: "zh-CN",
       }),
     ).rejects.toThrow(/different captures/);

@@ -16,10 +16,23 @@ import { VisionClientService } from "../vision/vision-client.service.js";
 import { FeatureExtractionService } from "../vision/feature-extraction.service.js";
 import { STORAGE_PROVIDER_TOKEN } from "../providers/storage/storage-provider.interface.js";
 import { createStorageProvider } from "../providers/storage/storage.factory.js";
+import { PaymentChannelRegistry } from "../providers/payment/payment-channel.registry.js";
+import { CreditsService } from "./credits/credits.service.js";
+import { OrdersService } from "./orders/orders.service.js";
+import { OrdersController } from "./orders/orders.controller.js";
+import { PaymentNotifyController } from "./orders/payment-notify.controller.js";
 
 @Module({
   imports: [HarnessModule],
-  controllers: [AuthController, ConsentController, CapturesController, ReadingsController, CompatibilityController],
+  controllers: [
+    AuthController,
+    ConsentController,
+    CapturesController,
+    ReadingsController,
+    CompatibilityController,
+    OrdersController,
+    PaymentNotifyController,
+  ],
   providers: [
     PrismaService,
     JwtService,
@@ -30,6 +43,9 @@ import { createStorageProvider } from "../providers/storage/storage.factory.js";
     ReadingsService,
     CompatibilityService,
     RetentionService,
+    CreditsService,
+    OrdersService,
+    PaymentChannelRegistry,
     {
       provide: STORAGE_PROVIDER_TOKEN,
       // Fail-fast at bootstrap: an incomplete OSS/COS config prevents the app

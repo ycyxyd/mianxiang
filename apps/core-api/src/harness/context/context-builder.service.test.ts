@@ -42,7 +42,7 @@ describe("ContextBuilderService.buildForReading", () => {
 describe("ContextBuilderService.buildForCompatibility", () => {
   it("includes both people's features plus derived compatibility signal features", () => {
     const builder = new ContextBuilderService();
-    const context = builder.buildForCompatibility(snapshot("mu"), snapshot("tu"), "friendship", "zh-CN");
+    const context = builder.buildForCompatibility(snapshot("mu"), snapshot("tu"), "friend", "zh-CN");
 
     expect(context.kind).toBe("compatibility");
     expect(context.secondPersonFeatures?.length).toBeGreaterThan(0);

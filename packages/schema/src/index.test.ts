@@ -75,7 +75,7 @@ describe("readingOutputSchema", () => {
 describe("compatibilityOutputSchema", () => {
   it("always requires a constructiveClosing field, even conceptually for low scores", () => {
     const missingClosing = compatibilityOutputSchema.safeParse({
-      relationshipMode: "friendship",
+      relationshipMode: "friend",
       overallNarrative: "o",
       dimensions: [{ dimension: "wuxing_cycle", signalScore: 0.2, narrative: "n", sourceFeatureRefs: ["wuxing.face_shape"] }],
       disclaimer: "d",

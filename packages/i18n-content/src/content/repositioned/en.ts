@@ -17,6 +17,14 @@ export const content: CopyKeys = {
   compatibilityResultTitle: "Your relationship style insight",
   compatibilityLowScoreReassurance:
     "Every pairing has something worth appreciating — think of this as friendly tips for getting along even better.",
+  relationshipModePrompt: "What's your relationship?",
+  relationshipModeNewAcquaintance: "Just met",
+  relationshipModeFriend: "Friends",
+  relationshipModeColleague: "Colleagues",
+  relationshipModeClassmate: "Classmates",
+  relationshipModeRomantic: "Partners",
+  relationshipModeSpouse: "Married",
+  relationshipModeSibling: "Siblings",
   disclaimerFooter:
     "This content is generated from facial feature analysis for entertainment and self-reflection purposes only, and does not constitute professional advice.",
   configurationErrorTitle: "Feature temporarily unavailable",

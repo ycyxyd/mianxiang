@@ -8,7 +8,7 @@ import type {
   WuxingFaceShape,
 } from "@mianxiang/schema";
 import { allMeasuredFeatures, CURRENT_POLICY_VERSION } from "@mianxiang/schema";
-import { computeCompatibilitySignals } from "@mianxiang/rule-engine";
+import { computeCompatibilitySignals, computeWeightedOverallSignal } from "@mianxiang/rule-engine";
 
 /**
  * Context assembly layer of the Harness pipeline (see harness.pipeline.ts).
@@ -44,8 +44,11 @@ export class ContextBuilderService {
       featuresB,
     );
 
-    const theoryBasisFor = (dimension: string): MeasuredFeature["theoryBasis"] =>
-      dimension === "santing_balance" ? "santing_wuyan" : "wuxing";
+    const theoryBasisFor = (dimension: string): MeasuredFeature["theoryBasis"] => {
+      if (dimension === "santing_balance") return "santing_wuyan";
+      if (dimension === "wuxing_hand_cycle") return "wuxing_hand";
+      return "wuxing";
+    };
 
     const signalFeatures: MeasuredFeature[] = signals.map((signal) => ({
       featureRef: `compatibility.${signal.dimension}`,
@@ -54,6 +57,17 @@ export class ContextBuilderService {
       unit: "score",
       theoryBasis: theoryBasisFor(signal.dimension),
     }));
+
+    // Deterministic relationship-mode weighting (rule engine, audit-logged) —
+    // the LLM narrates this score, it never computes its own.
+    const { overallScore } = computeWeightedOverallSignal(relationshipMode, signals);
+    signalFeatures.push({
+      featureRef: "compatibility.overall_weighted",
+      label: `兼容性加权总信号（关系:${relationshipMode}）`,
+      value: overallScore,
+      unit: "score",
+      theoryBasis: "wuxing",
+    });
 
     return Object.freeze({
       kind: "compatibility",

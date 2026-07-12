@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { readingOutputSchema } from "./reading.js";
-import { compatibilityOutputSchema } from "./compatibility.js";
+import { compatibilityOutputSchema, relationshipModeSchema } from "./compatibility.js";
 
 export const supportedLocaleSchema = z.enum(["zh-CN", "en", "de"]);
 export type SupportedLocale = z.infer<typeof supportedLocaleSchema>;
@@ -40,7 +40,7 @@ export type ReadingResponse = z.infer<typeof readingResponseSchema>;
 export const createCompatibilityRequestSchema = z.object({
   captureIdA: z.string().uuid(),
   captureIdB: z.string().uuid(),
-  relationshipMode: z.enum(["romantic", "friendship"]),
+  relationshipMode: relationshipModeSchema,
   locale: supportedLocaleSchema,
 });
 export type CreateCompatibilityRequest = z.infer<typeof createCompatibilityRequestSchema>;

@@ -23,10 +23,20 @@ export class PromptBuilderService {
       .map((f) => f.featureRef)
       .filter((ref, i, arr) => arr.indexOf(ref) === i);
 
+    const relationshipLabel: Record<NonNullable<HarnessContext["relationshipMode"]>, string> = {
+      new_acquaintance: "two people who just met (新人/初识)",
+      friend: "two friends (朋友)",
+      colleague: "two colleagues (同事)",
+      classmate: "two classmates (同学)",
+      romantic: "a romantic couple (恋人)",
+      spouse: "a married couple (夫妻)",
+      sibling: "siblings (兄弟姐妹)",
+    };
+
     const kindInstructions =
       context.kind === "reading"
         ? "Generate a single-person personality-trait reading derived strictly from the measured facial proportion features provided below. Never reference a second person."
-        : `Generate a ${context.relationshipMode} compatibility reading between two people (Person A and Person B) derived strictly from the measured features and compatibility signals provided below. The "constructiveClosing" field is REQUIRED and MUST reframe even a low compatibility signal constructively — never state that two people are simply "incompatible" or discourage the relationship.`;
+        : `Generate a compatibility reading for ${context.relationshipMode ? relationshipLabel[context.relationshipMode] : "two people"} (Person A and Person B) derived strictly from the measured features and compatibility signals provided below. Tailor the narrative to that declared relationship context. The "constructiveClosing" field is REQUIRED and MUST reframe even a low compatibility signal constructively — never state that two people are simply "incompatible" or discourage the relationship.`;
 
     const feedbackBlock = retryFeedback
       ? `\n\nYour previous attempt was rejected for the following reason(s) — you MUST fix this in your new response:\n${retryFeedback}`

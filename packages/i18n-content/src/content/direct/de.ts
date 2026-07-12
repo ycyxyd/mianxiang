@@ -18,6 +18,14 @@ export const content: CopyKeys = {
   compatibilityResultTitle: "Eure Kompatibilitäts-Lesung",
   compatibilityLowScoreReassurance:
     "Physiognomie ist nur eine Perspektive auf Verbindung — mit Sorgfalt gepflegte Beziehungen übertreffen oft, was eine einzelne Lesung vorhersagen kann.",
+  relationshipModePrompt: "In welcher Beziehung steht ihr zueinander?",
+  relationshipModeNewAcquaintance: "Frisch bekannt",
+  relationshipModeFriend: "Freunde",
+  relationshipModeColleague: "Kollegen",
+  relationshipModeClassmate: "Mitschüler",
+  relationshipModeRomantic: "Paar",
+  relationshipModeSpouse: "Ehepaar",
+  relationshipModeSibling: "Geschwister",
   disclaimerFooter:
     "Dieser Inhalt basiert auf klassischer chinesischer Physiognomie-Theorie und KI-Analyse, dient ausschließlich kulturellen und unterhaltenden Zwecken — keine Wahrsagerei, medizinische, partnerschaftliche oder finanzielle Beratung.",
   configurationErrorTitle: "Funktion vorübergehend nicht verfügbar",

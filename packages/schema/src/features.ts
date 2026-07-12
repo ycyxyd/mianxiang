@@ -16,7 +16,15 @@ export const measuredFeatureSchema = z.object({
   label: z.string().min(1),
   value: z.number(),
   unit: z.enum(["ratio", "degree", "score"]),
-  theoryBasis: z.enum(["santing_wuyan", "shier_gong", "wuxing"]),
+  theoryBasis: z.enum([
+    "santing_wuyan",
+    "shier_gong",
+    "wuxing",
+    // Palm-reading bases — see docs/knowledge-base/palmistry.md
+    "wuxing_hand",
+    "five_fingers",
+    "palm_lines",
+  ]),
 });
 export type MeasuredFeature = z.infer<typeof measuredFeatureSchema>;
 

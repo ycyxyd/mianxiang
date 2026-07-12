@@ -1,12 +1,13 @@
 import { Body, Controller, Get, Inject, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { z } from "zod";
+import { relationshipModeSchema } from "@mianxiang/schema";
 import { SessionGuard, type AuthenticatedRequest } from "../auth/session.guard.js";
 import { CompatibilityService, type CompatibilityResult } from "./compatibility.service.js";
 
 const createCompatibilitySchema = z.object({
   captureIdA: z.string().uuid(),
   captureIdB: z.string().uuid(),
-  relationshipMode: z.enum(["romantic", "friendship"]),
+  relationshipMode: relationshipModeSchema,
   locale: z.enum(["zh-CN", "en", "de"]),
 });
 

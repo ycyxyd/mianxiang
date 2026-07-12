@@ -49,9 +49,22 @@ enum ReadingStatus {
   failed_closed
 }
 
+// Declared relation between the two people in a compatibility report.
+// 新人=new_acquaintance, 朋友=friend, 同事=colleague, 同学=classmate,
+// 恋人=romantic, 夫妻=spouse, 兄弟姐妹=sibling.
 enum RelationshipMode {
+  new_acquaintance
+  friend
+  colleague
+  classmate
   romantic
-  friendship
+  spouse
+  sibling
+}
+
+enum CaptureKind {
+  face
+  palm
 }
 
 enum HarnessKind {
@@ -97,6 +110,7 @@ model User {
   compatibilityReports CompatibilityReport[]
   orders               Order[]
   pushSubscriptions    PushSubscription[]
+  creditLedgerEntries  CreditLedgerEntry[]
 }
 
 model ConsentRecord {
@@ -119,6 +133,9 @@ model FaceCapture {
   user               User              @relation(fields: [userId], references: [id])
   consentRecordId    String
   consentRecord      ConsentRecord     @relation(fields: [consentRecordId], references: [id])
+  // face photos and palm photos share the capture/consent/retention pipeline;
+  // kind selects which feature-extraction path and snapshot contract applies
+  kind               CaptureKind       @default(face)
   storageObjectKey   String
   captureSource      CaptureSource
   platformSurface    PlatformSurface
@@ -143,8 +160,11 @@ model LandmarkFeatureSnapshot {
   computedAt            DateTime    @default(now())
 
   readingsAsPrimary   Reading[]
+  readingsAsPalm      Reading[]             @relation("ReadingPalm")
   compatibilityAsA    CompatibilityReport[] @relation("PersonA")
   compatibilityAsB    CompatibilityReport[] @relation("PersonB")
+  compatibilityAsAPalm CompatibilityReport[] @relation("PersonAPalm")
+  compatibilityAsBPalm CompatibilityReport[] @relation("PersonBPalm")
 }
 
 model Reading {
@@ -153,6 +173,9 @@ model Reading {
   user             User           @relation(fields: [userId], references: [id])
   featureSnapshotId String
   featureSnapshot  LandmarkFeatureSnapshot @relation(fields: [featureSnapshotId], references: [id])
+  // optional palm capture for a combined face+palm (手面相合参) reading
+  palmSnapshotId   String?
+  palmSnapshot     LandmarkFeatureSnapshot? @relation("ReadingPalm", fields: [palmSnapshotId], references: [id])
   harnessRunId     String         @unique
   harnessRun       HarnessRun     @relation(fields: [harnessRunId], references: [id])
   output           Json?
@@ -172,6 +195,12 @@ model CompatibilityReport {
   personASnapshot    LandmarkFeatureSnapshot @relation("PersonA", fields: [personASnapshotId], references: [id])
   personBSnapshotId  String
   personBSnapshot    LandmarkFeatureSnapshot @relation("PersonB", fields: [personBSnapshotId], references: [id])
+  // optional palm snapshots enabling the wuxing_hand_cycle dimension —
+  // only used when BOTH people supplied palm captures
+  personAPalmSnapshotId String?
+  personAPalmSnapshot   LandmarkFeatureSnapshot? @relation("PersonAPalm", fields: [personAPalmSnapshotId], references: [id])
+  personBPalmSnapshotId String?
+  personBPalmSnapshot   LandmarkFeatureSnapshot? @relation("PersonBPalm", fields: [personBPalmSnapshotId], references: [id])
   relationshipMode   RelationshipMode
   harnessRunId       String           @unique
   harnessRun         HarnessRun       @relation(fields: [harnessRunId], references: [id])
@@ -207,6 +236,10 @@ model Order {
   id              String          @id @default(uuid())
   userId          String
   user            User            @relation(fields: [userId], references: [id])
+  // Provider-facing trade number (out_trade_no). WeChat Pay caps it at 32
+  // alphanumeric chars, which a 36-char UUID exceeds — so orders carry a
+  // separate short unique trade number for the payment rails.
+  tradeNo         String          @unique
   sku             String
   amount          Int
   currency        String          @default("CNY")
@@ -226,6 +259,29 @@ model PaymentTransaction {
   status              OrderStatus
   reconciledAt        DateTime?
   createdAt           DateTime @default(now())
+}
+
+enum CreditReason {
+  signup_grant
+  purchase
+  reading_consumed
+  compatibility_consumed
+  refund_reversal
+}
+
+// Auditable credit balance: the balance is always SUM(delta) over a user's
+// entries — never a mutable counter — so purchases, consumption, and refund
+// reversals are individually traceable to their order/reading.
+model CreditLedgerEntry {
+  id        String       @id @default(uuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id])
+  delta     Int
+  reason    CreditReason
+  orderId   String?
+  createdAt DateTime     @default(now())
+
+  @@index([userId])
 }
 
 model PushSubscription {

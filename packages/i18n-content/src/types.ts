@@ -24,6 +24,16 @@ export interface CopyKeys {
   compatibilityEntryCta: string;
   compatibilityResultTitle: string;
   compatibilityLowScoreReassurance: string;
+  /** Relationship-mode picker (multi-person matching requires a declared
+   *  relation). Flat keys so lintWeixinMpCopy's string scan covers them. */
+  relationshipModePrompt: string;
+  relationshipModeNewAcquaintance: string;
+  relationshipModeFriend: string;
+  relationshipModeColleague: string;
+  relationshipModeClassmate: string;
+  relationshipModeRomantic: string;
+  relationshipModeSpouse: string;
+  relationshipModeSibling: string;
   disclaimerFooter: string;
   configurationErrorTitle: string;
   configurationErrorBody: string;

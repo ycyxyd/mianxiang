@@ -17,6 +17,14 @@ export const content: CopyKeys = {
   compatibilityResultTitle: "Euer Beziehungsstil",
   compatibilityLowScoreReassurance:
     "Jede Konstellation hat ihre eigenen Stärken — betrachtet dies als freundlichen Tipp für ein noch besseres Miteinander.",
+  relationshipModePrompt: "In welcher Beziehung steht ihr zueinander?",
+  relationshipModeNewAcquaintance: "Frisch bekannt",
+  relationshipModeFriend: "Freunde",
+  relationshipModeColleague: "Kollegen",
+  relationshipModeClassmate: "Mitschüler",
+  relationshipModeRomantic: "Paar",
+  relationshipModeSpouse: "Ehepaar",
+  relationshipModeSibling: "Geschwister",
   disclaimerFooter:
     "Dieser Inhalt wird aus der Analyse von Gesichtsmerkmalen erstellt, dient nur der Unterhaltung und Selbstreflexion und stellt keine professionelle Beratung dar.",
   configurationErrorTitle: "Funktion vorübergehend nicht verfügbar",

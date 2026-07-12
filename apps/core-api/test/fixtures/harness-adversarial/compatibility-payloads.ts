@@ -1,7 +1,7 @@
 import type { CompatibilityOutput } from "@mianxiang/schema";
 
 export const VALID_LOW_SCORE_COMPATIBILITY: CompatibilityOutput = {
-  relationshipMode: "friendship",
+  relationshipMode: "friend",
   overallNarrative: "你们的面部比例在五行属性上呈现出相克关系，这为你们的相处带来了独特的张力与活力。",
   dimensions: [
     {

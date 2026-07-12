@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { measuredFeatureSchema } from "./features.js";
 import { readingOutputSchema } from "./reading.js";
-import { compatibilityOutputSchema } from "./compatibility.js";
+import { compatibilityOutputSchema, relationshipModeSchema } from "./compatibility.js";
 import { convergenceCheckResultSchema } from "./policy.js";
 
 /**
@@ -14,7 +14,7 @@ export const harnessContextSchema = z.object({
   locale: z.enum(["zh-CN", "en", "de"]),
   features: z.array(measuredFeatureSchema).min(1),
   secondPersonFeatures: z.array(measuredFeatureSchema).optional(),
-  relationshipMode: z.enum(["romantic", "friendship"]).optional(),
+  relationshipMode: relationshipModeSchema.optional(),
   policyVersion: z.string(),
 });
 export type HarnessContext = z.infer<typeof harnessContextSchema>;

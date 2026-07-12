@@ -11,6 +11,17 @@ const DIMENSION_LABEL: Record<string, string> = {
   wuxing_cycle: "五行互动",
   santing_balance: "气质均衡",
   temperament_complement: "性情互补",
+  wuxing_hand_cycle: "掌型互动",
+};
+
+const MODE_SEAL: Record<string, string> = {
+  new_acquaintance: "初",
+  friend: "谊",
+  colleague: "同",
+  classmate: "学",
+  romantic: "缘",
+  spouse: "伴",
+  sibling: "亲",
 };
 
 onShow(() => {
@@ -37,7 +48,7 @@ function onRestart() {
   <view class="result">
     <template v-if="output">
       <view class="overall-card">
-        <view class="overall-seal">{{ output.relationshipMode === "romantic" ? "缘" : "谊" }}</view>
+        <view class="overall-seal">{{ MODE_SEAL[output.relationshipMode] ?? "合" }}</view>
         <text class="overall-text">{{ output.overallNarrative }}</text>
       </view>
 

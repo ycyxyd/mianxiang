@@ -4,6 +4,8 @@ import { featureSnapshotSchema } from "@mianxiang/schema";
 import { PrismaService } from "../../common/prisma.service.js";
 import { HarnessPipeline } from "../../harness/harness.pipeline.js";
 import { CURRENT_POLICY_VERSION } from "@mianxiang/schema";
+import { CreditsService } from "../credits/credits.service.js";
+import { READING_CREDIT_COST } from "../orders/skus.js";
 
 const LOCALE_TO_DB = { "zh-CN": "zh_CN", en: "en", de: "de" } as const;
 
@@ -26,6 +28,7 @@ export class ReadingsService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(HarnessPipeline) private readonly harness: HarnessPipeline,
+    @Inject(CreditsService) private readonly credits: CreditsService,
   ) {}
 
   async createReading(params: {
@@ -43,7 +46,16 @@ export class ReadingsService {
     }
 
     const snapshot = featureSnapshotSchema.parse(capture.featureSnapshot.derivedFeatures);
+
+    // Consume BEFORE the harness run so a crashed run can't produce free
+    // readings; a fail-closed run reverses the charge below — the user must
+    // never pay for output they didn't receive.
+    await this.credits.consume(params.userId, READING_CREDIT_COST, "reading_consumed");
+
     const runResult = await this.harness.runReading(snapshot, params.locale);
+    if (runResult.status !== "succeeded") {
+      await this.credits.refundConsumption(params.userId, READING_CREDIT_COST);
+    }
 
     const surfaceDb = {
       "weixin-mp": "weixin_mp",

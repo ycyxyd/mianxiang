@@ -14,7 +14,28 @@ interface PersonSlot {
 
 const personA = ref<PersonSlot>({ previewPath: null, captureId: null });
 const personB = ref<PersonSlot>({ previewPath: null, captureId: null });
-const relationshipMode = ref<"romantic" | "friendship">("friendship");
+
+type RelationshipMode =
+  | "new_acquaintance"
+  | "friend"
+  | "colleague"
+  | "classmate"
+  | "romantic"
+  | "spouse"
+  | "sibling";
+
+/** Declared relation drives the rule engine's dimension weighting server-side. */
+const relationshipMode = ref<RelationshipMode>("friend");
+const relationshipOptions = computed<Array<{ mode: RelationshipMode; label: string; seal: string }>>(() => [
+  { mode: "new_acquaintance", label: copy.relationshipModeNewAcquaintance, seal: "初" },
+  { mode: "friend", label: copy.relationshipModeFriend, seal: "友" },
+  { mode: "colleague", label: copy.relationshipModeColleague, seal: "同" },
+  { mode: "classmate", label: copy.relationshipModeClassmate, seal: "学" },
+  { mode: "romantic", label: copy.relationshipModeRomantic, seal: "恋" },
+  { mode: "spouse", label: copy.relationshipModeSpouse, seal: "伴" },
+  { mode: "sibling", label: copy.relationshipModeSibling, seal: "亲" },
+]);
+
 const busy = ref(false);
 const statusLabel = ref<string | null>(null);
 const errorMessage = ref<string | null>(null);
@@ -126,12 +147,19 @@ async function onAnalyze() {
       </view>
     </view>
 
-    <view class="mode-toggle">
-      <view class="mode" :class="{ active: relationshipMode === 'romantic' }" @click="relationshipMode = 'romantic'">
-        💕 {{ detectLocale() === 'zh-CN' ? '缘分匹配' : detectLocale() === 'de' ? 'Romantisch' : 'Romantic' }}
-      </view>
-      <view class="mode" :class="{ active: relationshipMode === 'friendship' }" @click="relationshipMode = 'friendship'">
-        🤝 {{ detectLocale() === 'zh-CN' ? '朋友匹配' : detectLocale() === 'de' ? 'Freundschaft' : 'Friendship' }}
+    <view class="mode-section">
+      <text class="mode-prompt">{{ copy.relationshipModePrompt }}</text>
+      <view class="mode-grid">
+        <view
+          v-for="option in relationshipOptions"
+          :key="option.mode"
+          class="mode"
+          :class="{ active: relationshipMode === option.mode }"
+          @click="relationshipMode = option.mode"
+        >
+          <text class="mode-seal">{{ option.seal }}</text>
+          <text class="mode-label">{{ option.label }}</text>
+        </view>
       </view>
     </view>
 
@@ -209,19 +237,35 @@ async function onAnalyze() {
   font-weight: 700;
 }
 
-.mode-toggle {
+.mode-section {
   display: flex;
+  flex-direction: column;
   gap: 20rpx;
 }
 
+.mode-prompt {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $mx-ink;
+}
+
+.mode-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
 .mode {
-  flex: 1;
-  text-align: center;
-  padding: 20rpx 0;
-  border-radius: 999rpx;
+  flex: 0 0 calc(25% - 12rpx);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+  padding: 18rpx 0 14rpx;
+  border-radius: 20rpx;
   background: #fffdf9;
   border: 2rpx solid rgba(184, 148, 90, 0.4);
-  font-size: 28rpx;
   color: $mx-ink-soft;
 
   &.active {
@@ -229,7 +273,30 @@ async function onAnalyze() {
     border-color: $mx-vermilion;
     color: #fff;
     font-weight: 600;
+
+    .mode-seal {
+      border-color: rgba(255, 255, 255, 0.7);
+      color: #fff;
+    }
   }
+}
+
+.mode-seal {
+  width: 48rpx;
+  height: 48rpx;
+  border: 2rpx solid $mx-vermilion;
+  border-radius: 10rpx;
+  color: $mx-vermilion;
+  font-size: 28rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mode-label {
+  font-size: 22rpx;
+  line-height: 1.2;
 }
 
 .cta {

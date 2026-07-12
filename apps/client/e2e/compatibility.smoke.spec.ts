@@ -16,27 +16,31 @@ const CONSENT_ROUTES = (page: import("@playwright/test").Page) =>
   ]);
 
 test.describe("compatibility flow", () => {
-  test("landing secondary CTA reaches the two-slot matching page", async ({ page }) => {
+  test("landing secondary CTA reaches the two-slot matching page with the relationship picker", async ({ page }) => {
     await CONSENT_ROUTES(page);
     await page.goto("/");
     await page.locator(".consent-card .secondary-cta").click();
 
     await expect(page.locator(".compat .title")).toBeVisible();
     await expect(page.locator(".slot")).toHaveCount(2);
-    await expect(page.locator(".mode")).toHaveCount(2);
+    // 新认识/朋友/同事/同学/恋人/夫妻/兄弟姐妹 — all seven declared relations
+    await expect(page.locator(".mode")).toHaveCount(7);
+    await expect(page.locator(".mode-prompt")).toBeVisible();
   });
 
-  test("mode toggle switches between romantic and friendship", async ({ page }) => {
+  test("relationship picker defaults to friend and switches exclusively", async ({ page }) => {
     await CONSENT_ROUTES(page);
     await page.goto("/");
     await page.locator(".consent-card .secondary-cta").click();
 
-    const friendship = page.locator(".mode").nth(1);
-    await expect(friendship).toHaveClass(/active/);
+    const friend = page.locator(".mode").nth(1); // order: 初/友/同/学/恋/伴/亲
+    await expect(friend).toHaveClass(/active/);
 
-    await page.locator(".mode").nth(0).click();
-    await expect(page.locator(".mode").nth(0)).toHaveClass(/active/);
-    await expect(friendship).not.toHaveClass(/active/);
+    const spouse = page.locator(".mode").nth(5);
+    await spouse.click();
+    await expect(spouse).toHaveClass(/active/);
+    await expect(friend).not.toHaveClass(/active/);
+    await expect(page.locator(".mode.active")).toHaveCount(1);
   });
 
   test("a low-score report renders dimensions AND the constructive closing", async ({ page }) => {
@@ -53,7 +57,7 @@ test.describe("compatibility flow", () => {
           reportId: "r1",
           status: "succeeded",
           output: {
-            relationshipMode: "friendship",
+            relationshipMode: "friend",
             overallNarrative: "你们的五行呈现相克关系，带来独特的互动张力。",
             dimensions: [
               {

@@ -1,4 +1,4 @@
-FROM node:20-slim AS build
+﻿FROM node:22-slim AS build
 WORKDIR /repo
 RUN corepack enable
 COPY pnpm-workspace.yaml package.json tsconfig.base.json ./
@@ -9,7 +9,7 @@ RUN pnpm --filter @mianxiang/config --filter @mianxiang/schema --filter @mianxia
 RUN pnpm --filter @mianxiang/core-api prisma:generate
 RUN pnpm --filter @mianxiang/core-api build
 
-FROM node:20-slim
+FROM node:22-slim
 WORKDIR /repo
 RUN corepack enable
 COPY --from=build /repo /repo

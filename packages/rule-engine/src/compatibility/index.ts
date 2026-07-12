@@ -1,4 +1,4 @@
-import type { MeasuredFeature, WuxingFaceShape } from "@mianxiang/schema";
+import type { MeasuredFeature, RelationshipMode, WuxingFaceShape, WuxingHandShape } from "@mianxiang/schema";
 import { clamp01 } from "../geometry/math.js";
 
 /**
@@ -16,28 +16,41 @@ const ELEMENT_CYCLE_ORDER: WuxingFaceShape[] = ["mu", "huo", "tu", "jin", "shui"
 
 export type WuxingCycleRelation = "same_element" | "generation" | "restraint";
 
+export type CompatibilityDimension =
+  | "wuxing_cycle"
+  | "santing_balance"
+  | "temperament_complement"
+  | "wuxing_hand_cycle";
+
 export interface CompatibilitySignal {
-  dimension: "wuxing_cycle" | "santing_balance" | "temperament_complement";
+  dimension: CompatibilityDimension;
   signalScore: number;
   sourceFeatureRefs: string[];
   detail: Record<string, unknown>;
 }
 
-function elementIndex(shape: WuxingFaceShape): number {
+function elementIndex(shape: WuxingFaceShape | WuxingHandShape): number {
   const index = ELEMENT_CYCLE_ORDER.indexOf(shape);
-  if (index === -1) throw new RangeError(`Unknown wuxing face shape: ${shape}`);
+  if (index === -1) throw new RangeError(`Unknown wuxing element: ${shape}`);
   return index;
 }
 
-export function computeWuxingCycleSignal(shapeA: WuxingFaceShape, shapeB: WuxingFaceShape): CompatibilitySignal {
+/** Face and hand shapes share the 金木水火土 cycle, so both dimensions run
+ *  through this one deterministic scoring function. */
+function computeElementCycleSignal(
+  shapeA: WuxingFaceShape | WuxingHandShape,
+  shapeB: WuxingFaceShape | WuxingHandShape,
+  dimension: "wuxing_cycle" | "wuxing_hand_cycle",
+  sourceFeatureRef: string,
+): CompatibilitySignal {
   const i = elementIndex(shapeA);
   const j = elementIndex(shapeB);
 
   if (i === j) {
     return {
-      dimension: "wuxing_cycle",
+      dimension,
       signalScore: 0.7,
-      sourceFeatureRefs: ["wuxing.face_shape"],
+      sourceFeatureRefs: [sourceFeatureRef],
       detail: { relation: "same_element" satisfies WuxingCycleRelation, shapeA, shapeB },
     };
   }
@@ -47,15 +60,23 @@ export function computeWuxingCycleSignal(shapeA: WuxingFaceShape, shapeB: Wuxing
   const isGeneration = forwardDiff === 1 || forwardDiff === 4;
 
   return {
-    dimension: "wuxing_cycle",
+    dimension,
     signalScore: isGeneration ? 0.9 : 0.4,
-    sourceFeatureRefs: ["wuxing.face_shape"],
+    sourceFeatureRefs: [sourceFeatureRef],
     detail: {
       relation: (isGeneration ? "generation" : "restraint") satisfies WuxingCycleRelation,
       shapeA,
       shapeB,
     },
   };
+}
+
+export function computeWuxingCycleSignal(shapeA: WuxingFaceShape, shapeB: WuxingFaceShape): CompatibilitySignal {
+  return computeElementCycleSignal(shapeA, shapeB, "wuxing_cycle", "wuxing.face_shape");
+}
+
+export function computeWuxingHandCycleSignal(shapeA: WuxingHandShape, shapeB: WuxingHandShape): CompatibilitySignal {
+  return computeElementCycleSignal(shapeA, shapeB, "wuxing_hand_cycle", "palm.hand_shape");
 }
 
 const SANTING_REFS = ["santing.upper_ratio", "santing.middle_ratio", "santing.lower_ratio"];
@@ -106,10 +127,61 @@ export function computeCompatibilitySignals(
   shapeB: WuxingFaceShape,
   featuresA: readonly MeasuredFeature[],
   featuresB: readonly MeasuredFeature[],
+  /** Present only when BOTH people supplied a palm capture — the hand-cycle
+   *  dimension is never computed one-sided. */
+  handShapes?: { handShapeA: WuxingHandShape; handShapeB: WuxingHandShape },
 ): CompatibilitySignal[] {
-  return [
+  const signals = [
     computeWuxingCycleSignal(shapeA, shapeB),
     computeSantingBalanceSignal(featuresA, featuresB),
     computeTemperamentComplementSignal(featuresA, featuresB),
   ];
+  if (handShapes) {
+    signals.push(computeWuxingHandCycleSignal(handShapes.handShapeA, handShapes.handShapeB));
+  }
+  return signals;
+}
+
+/**
+ * Per-relationship-mode dimension weights (docs/knowledge-base/palmistry.md §7):
+ * intimate relations weight the element cycle highest, collaborative relations
+ * weight temperament complementarity, kin relations weight structural
+ * similarity (三停均衡). Deterministic and audit-logged via Harness Context.
+ */
+export const RELATIONSHIP_MODE_WEIGHTS: Record<
+  RelationshipMode,
+  Record<CompatibilityDimension, number>
+> = {
+  new_acquaintance: { wuxing_cycle: 0.2, santing_balance: 0.2, temperament_complement: 0.4, wuxing_hand_cycle: 0.2 },
+  friend: { wuxing_cycle: 0.2, santing_balance: 0.25, temperament_complement: 0.35, wuxing_hand_cycle: 0.2 },
+  colleague: { wuxing_cycle: 0.15, santing_balance: 0.25, temperament_complement: 0.4, wuxing_hand_cycle: 0.2 },
+  classmate: { wuxing_cycle: 0.2, santing_balance: 0.25, temperament_complement: 0.35, wuxing_hand_cycle: 0.2 },
+  romantic: { wuxing_cycle: 0.35, santing_balance: 0.2, temperament_complement: 0.25, wuxing_hand_cycle: 0.2 },
+  spouse: { wuxing_cycle: 0.4, santing_balance: 0.2, temperament_complement: 0.2, wuxing_hand_cycle: 0.2 },
+  sibling: { wuxing_cycle: 0.25, santing_balance: 0.35, temperament_complement: 0.2, wuxing_hand_cycle: 0.2 },
+};
+
+/**
+ * Weighted overall signal for the declared relationship mode. Weights of
+ * dimensions that are absent (e.g. no palm data → no wuxing_hand_cycle) are
+ * renormalized across the dimensions that ARE present.
+ */
+export function computeWeightedOverallSignal(
+  mode: RelationshipMode,
+  signals: readonly CompatibilitySignal[],
+): { overallScore: number; appliedWeights: Record<string, number> } {
+  if (signals.length === 0) throw new RangeError("At least one compatibility signal is required");
+  const weights = RELATIONSHIP_MODE_WEIGHTS[mode];
+
+  const presentWeightSum = signals.reduce((sum, s) => sum + weights[s.dimension], 0);
+  if (presentWeightSum <= 0) throw new RangeError(`No weights apply for mode ${mode}`);
+
+  const appliedWeights: Record<string, number> = {};
+  let overall = 0;
+  for (const signal of signals) {
+    const normalized = weights[signal.dimension] / presentWeightSum;
+    appliedWeights[signal.dimension] = normalized;
+    overall += normalized * signal.signalScore;
+  }
+  return { overallScore: clamp01(overall), appliedWeights };
 }

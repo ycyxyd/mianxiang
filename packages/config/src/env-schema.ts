@@ -14,6 +14,11 @@ const coreSchema = z.object({
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
   VISION_SERVICE_URL: z.string().url(),
   CONSENT_POLICY_VERSION: z.string().min(1).default("2026-07-11"),
+  /** Public https base URL of core-api — payment providers deliver async
+   *  notifications here, so in production it must be internet-reachable. */
+  PUBLIC_API_BASE_URL: z.string().url().default("http://127.0.0.1:3000"),
+  /** Free analysis credits granted once per new user (0 disables the grant). */
+  SIGNUP_FREE_CREDITS: z.coerce.number().int().min(0).default(1),
 });
 
 const anthropicSchema = z.object({
@@ -55,16 +60,25 @@ const pushSchema = z.object({
   WECHAT_MP_APP_SECRET: z.string().min(1),
 });
 
-const paymentSchema = z.object({
+// WeChat Pay and Alipay are validated separately so a merchant that has only
+// onboarded one channel can run with the other disabled — the unconfigured
+// channel throws ConfigurationRequiredError at its own factory, not at boot.
+const wechatPaySchema = z.object({
   WECHAT_PAY_MCH_ID: z.string().min(1),
   WECHAT_PAY_API_V3_KEY: z.string().min(1),
   WECHAT_PAY_APP_ID: z.string().min(1),
   WECHAT_PAY_PRIVATE_KEY_PATH: z.string().min(1),
   WECHAT_PAY_CERT_SERIAL_NO: z.string().min(1),
+});
+
+const alipaySchema = z.object({
   ALIPAY_APP_ID: z.string().min(1),
   ALIPAY_PRIVATE_KEY: z.string().min(1),
   ALIPAY_PUBLIC_KEY: z.string().min(1),
+  ALIPAY_GATEWAY: z.string().url().default("https://openapi.alipay.com/gateway.do"),
 });
+
+const paymentSchema = wechatPaySchema.merge(alipaySchema);
 
 export const envSchema = coreSchema
   .merge(anthropicSchema)
@@ -82,4 +96,6 @@ export const providerEnvSchemas = {
   sms: smsSchema,
   push: pushSchema,
   payment: paymentSchema,
+  wechat_pay: wechatPaySchema,
+  alipay: alipaySchema,
 } as const;
