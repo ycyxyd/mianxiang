@@ -25,6 +25,9 @@ function buildFakes(orderRow: Record<string, unknown> | null = ORDER) {
   const txOps: unknown[] = [];
   const ledgerCreates: Record<string, unknown>[] = [];
   const prisma = {
+    user: {
+      findUnique: vi.fn().mockResolvedValue({ id: "u1", wechatOpenId: "openid-from-login" }),
+    },
     order: {
       create: vi.fn().mockImplementation((args: { data: Record<string, unknown> }) =>
         Promise.resolve({ id: ORDER.id, ...args.data }),
@@ -75,6 +78,29 @@ describe("OrdersService.createOrder", () => {
     expect(params.orderId).toBe(result.tradeNo);
     expect(params.amountCents).toBe(3990);
     expect(params.notifyUrl).toBe("https://api.example.com/payments/wechat/notify");
+  });
+
+  it("resolves the payer openid server-side for WeChat JSAPI orders", async () => {
+    const { prisma, channels, createPayment } = buildFakes();
+    const service = new OrdersService(prisma, channels);
+
+    await service.createOrder({ userId: "u1", sku: "credits.single", provider: "wechat_pay", flow: "jsapi" });
+
+    const params = createPayment.mock.calls[0]?.[0] as { payerOpenId?: string };
+    expect(params.payerOpenId).toBe("openid-from-login");
+  });
+
+  it("rejects JSAPI orders for accounts without a WeChat identity", async () => {
+    const { prisma, channels } = buildFakes();
+    (prisma as unknown as { user: { findUnique: ReturnType<typeof vi.fn> } }).user.findUnique.mockResolvedValue({
+      id: "u1",
+      wechatOpenId: null,
+    });
+    const service = new OrdersService(prisma, channels);
+
+    await expect(
+      service.createOrder({ userId: "u1", sku: "credits.single", provider: "wechat_pay", flow: "jsapi" }),
+    ).rejects.toThrow(/WeChat-logged-in/);
   });
 
   it("rejects unknown SKUs and unsupported provider/flow combinations", async () => {

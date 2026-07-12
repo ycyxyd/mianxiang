@@ -63,6 +63,19 @@ export class OrdersService {
       );
     }
 
+    // JSAPI requires the payer's openid. The client never needs to know it:
+    // WeChat login stored it on the user row, so resolve it server-side.
+    let payerOpenId = params.payerOpenId;
+    if (params.provider === "wechat_pay" && params.flow === "jsapi" && !payerOpenId) {
+      const user = await this.prisma.user.findUnique({ where: { id: params.userId } });
+      if (!user?.wechatOpenId) {
+        throw new BadRequestException(
+          "WeChat JSAPI payment requires a WeChat-logged-in session (no openid on this account).",
+        );
+      }
+      payerOpenId = user.wechatOpenId;
+    }
+
     // WeChat out_trade_no allows max 32 chars — base36 time + 6 random bytes
     // stays well under that and is unique enough under the DB unique index.
     const tradeNo = `mx${Date.now().toString(36)}${randomBytes(6).toString("hex")}`;
@@ -85,7 +98,7 @@ export class OrdersService {
       description: skuDef.cashierDescription,
       flow: params.flow,
       notifyUrl: `${PUBLIC_API_BASE_URL}${NOTIFY_PATH[params.provider]}`,
-      ...(params.payerOpenId ? { payerOpenId: params.payerOpenId } : {}),
+      ...(payerOpenId ? { payerOpenId } : {}),
     });
 
     return { orderId: order.id, tradeNo, sku: skuDef.sku, amountCents: skuDef.amountCents, credentials };
