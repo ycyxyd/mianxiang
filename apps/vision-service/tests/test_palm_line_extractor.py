@@ -82,3 +82,34 @@ def test_tiny_hand_region_is_rejected_not_guessed():
     tiny = [(0.5 + x * 0.01, 0.5 + y * 0.01) for x, y in synthetic_landmarks()]
     results = extract_palm_lines(blank_palm(), tiny)
     assert all(not m.detected for m in results)
+
+
+def _rotate(point, angle_rad, center=(0.5, 0.5)):
+    import math
+
+    x, y = point[0] - center[0], point[1] - center[1]
+    cos_a, sin_a = math.cos(angle_rad), math.sin(angle_rad)
+    return (center[0] + x * cos_a - y * sin_a, center[1] + x * sin_a + y * cos_a)
+
+
+def test_rotation_invariance_of_line_classification():
+    """The classifier works in the palm coordinate frame (wrist→middle-MCP
+    axis), so a hand photographed at an angle must classify the same lines —
+    users do not hold their hand perfectly upright."""
+    import math
+
+    angle = math.radians(25)
+    landmarks = [_rotate(p, angle) for p in synthetic_landmarks()]
+
+    image = blank_palm()
+    heart = [(0.37, 0.52), (0.50, 0.505), (0.64, 0.51)]
+    head = [(0.38, 0.66), (0.50, 0.645), (0.62, 0.65)]
+    life = [(0.40, 0.55), (0.36, 0.65), (0.37, 0.78)]
+    for crease in (heart, head, life):
+        draw_crease(image, [_rotate(p, angle) for p in crease])
+
+    results = {m.line: m for m in extract_palm_lines(image, landmarks)}
+
+    assert results["heart"].detected, "heart line must survive a 25° rotation"
+    assert results["head"].detected, "head line must survive a 25° rotation"
+    assert results["life"].detected, "life line must survive a 25° rotation"
