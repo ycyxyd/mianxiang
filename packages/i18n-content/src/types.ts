@@ -57,6 +57,13 @@ export interface CopyKeys {
   insufficientCreditsHint: string;
   /** WeChat blocks virtual-goods purchases in iOS mini-program clients. */
   iosPurchaseBlockedHint: string;
+  /** Vision extraction failure messages, keyed by the 422 codes from
+   *  POST /captures (see api-reference.md). */
+  extractionNoFace: string;
+  extractionMultipleFaces: string;
+  extractionNoHand: string;
+  extractionMultipleHands: string;
+  extractionLowQuality: string;
 }
 
 export type ContentVariant = "repositioned" | "direct";

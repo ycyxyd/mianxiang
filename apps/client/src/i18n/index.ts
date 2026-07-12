@@ -11,6 +11,8 @@ import { copyFor, type CopyKeys, type PlatformSurface, type SupportedLocale } fr
 // #ifndef MP-WEIXIN
 import { copyFor, type CopyKeys, type PlatformSurface, type SupportedLocale } from "@mianxiang/i18n-content/direct";
 // #endif
+export type { CopyKeys };
+
 export function currentSurface(): PlatformSurface {
   // #ifdef MP-WEIXIN
   return "weixin-mp";

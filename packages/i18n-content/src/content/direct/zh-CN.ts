@@ -43,4 +43,9 @@ export const content: CopyKeys = {
   creditsBalanceLabel: "剩余额度",
   insufficientCreditsHint: "额度不足，请购买后继续使用。",
   iosPurchaseBlockedHint: "受平台政策限制，iOS 端暂不支持在此购买。",
+  extractionNoFace: "未检测到人脸，请上传一张清晰的正面照片。",
+  extractionMultipleFaces: "检测到多张人脸，请上传只包含一个人的照片。",
+  extractionNoHand: "未检测到手掌，请上传掌心朝向镜头、五指自然张开的照片。",
+  extractionMultipleHands: "检测到多只手，请一次只拍摄一只手的掌心。",
+  extractionLowQuality: "照片清晰度不足，请在光线充足处重新拍摄。",
 };

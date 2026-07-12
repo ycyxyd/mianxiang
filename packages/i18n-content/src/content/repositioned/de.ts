@@ -45,4 +45,9 @@ export const content: CopyKeys = {
   creditsBalanceLabel: "Verbleibendes Guthaben",
   insufficientCreditsHint: "Nicht genügend Guthaben — bitte kaufe mehr, um fortzufahren.",
   iosPurchaseBlockedHint: "Aufgrund von Plattformrichtlinien sind Käufe unter iOS hier nicht verfügbar.",
+  extractionNoFace: "Kein Gesicht erkannt — bitte lade ein klares Frontalfoto hoch.",
+  extractionMultipleFaces: "Mehrere Gesichter erkannt — bitte lade ein Foto mit nur einer Person hoch.",
+  extractionNoHand: "Keine Handfläche erkannt — richte die Handfläche mit natürlich gespreizten Fingern zur Kamera.",
+  extractionMultipleHands: "Mehrere Hände erkannt — bitte fotografiere jeweils nur eine Handfläche.",
+  extractionLowQuality: "Das Foto ist zu unscharf — bitte nimm es bei gutem Licht erneut auf.",
 };

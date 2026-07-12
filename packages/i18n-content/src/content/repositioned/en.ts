@@ -44,4 +44,9 @@ export const content: CopyKeys = {
   creditsBalanceLabel: "Credits left",
   insufficientCreditsHint: "Not enough credits — purchase more to continue.",
   iosPurchaseBlockedHint: "Due to platform policy, purchases are not available on iOS here.",
+  extractionNoFace: "No face detected — please upload a clear, front-facing photo.",
+  extractionMultipleFaces: "Multiple faces detected — please upload a photo with just one person.",
+  extractionNoHand: "No palm detected — face your palm toward the camera with fingers naturally spread.",
+  extractionMultipleHands: "Multiple hands detected — please capture one palm at a time.",
+  extractionLowQuality: "The photo is too blurry — please retake it in good lighting.",
 };

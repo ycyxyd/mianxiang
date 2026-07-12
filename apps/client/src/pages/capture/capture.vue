@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { uploadCapture, createReading } from "../../api/client";
 import { currentSurface, detectLocale, useCopy } from "../../i18n";
+import { extractionErrorMessage } from "../../i18n/extraction-errors";
 import { requestResultReadySubscription } from "../../push/subscribe";
 import { useSessionStore } from "../../stores/session";
 
@@ -55,7 +56,7 @@ function handleFailure(result: { kind: string; message?: string; code?: string }
     // #endif
     return;
   }
-  errorMessage.value = result.message ?? copy.configurationErrorBody;
+  errorMessage.value = extractionErrorMessage(result.code, result.message ?? copy.configurationErrorBody);
 }
 
 async function onAnalyze() {

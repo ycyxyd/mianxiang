@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { createCompatibilityReport, uploadCapture } from "../../api/client";
 import { currentSurface, detectLocale, useCopy } from "../../i18n";
+import { extractionErrorMessage } from "../../i18n/extraction-errors";
 import { useSessionStore } from "../../stores/session";
 
 const copy = useCopy();
@@ -77,7 +78,10 @@ async function uploadPhoto(filePath: string, kind: "face" | "palm"): Promise<str
     kind,
   });
   if (upload.kind !== "ok") {
-    errorMessage.value = upload.kind === "configuration_required" ? copy.configurationErrorBody : upload.message;
+    errorMessage.value =
+      upload.kind === "configuration_required"
+        ? copy.configurationErrorBody
+        : extractionErrorMessage(upload.code, upload.message);
     return null;
   }
   return upload.data.captureId;

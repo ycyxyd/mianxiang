@@ -18,6 +18,8 @@ describe("lintWeixinMpCopy", () => {
       registerRequestCode: "", registerCta: "", registrationRequiredHint: "",
       purchaseTitle: "", purchaseCta: "", creditsBalanceLabel: "", insufficientCreditsHint: "",
       iosPurchaseBlockedHint: "",
+      extractionNoFace: "", extractionMultipleFaces: "", extractionNoHand: "",
+      extractionMultipleHands: "", extractionLowQuality: "",
       disclaimerFooter: "", configurationErrorTitle: "", configurationErrorBody: "",
     });
     expect(violations).toHaveLength(1);
