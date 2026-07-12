@@ -1,7 +1,13 @@
 {
-    "name" : "",
+    // 注意：manifest 会被内联进所有构建目标（包括 mp-weixin 的 vendor.js 与
+    // project.config.json），因此这里的 name/description 必须是合规安全的
+    // repositioned 文案。原生 App 的 direct 品牌名（东方相学定位）在
+    // HBuilderX 云打包界面设置 — 见 docs/native-build-guide.md §2
+    "name" : "识己 · AI人像洞察",
+    // DCloud appid：在 HBuilderX 登录 DCloud 账号后由「重新获取」生成，
+    // 不能凭空填写 — 见 docs/native-build-guide.md §2
     "appid" : "",
-    "description" : "",
+    "description" : "基于三庭五眼、十二宫、五行与掌纹理论的 AI 特质洞察应用",
     "versionName" : "1.0.0",
     "versionCode" : "100",
     "transformPx" : false,
@@ -16,33 +22,45 @@
             "autoclose" : true,
             "delay" : 0
         },
-        /* 模块配置 */
-        "modules" : {},
+        /* 模块配置：相机/相册（采集）、推送（JPush 走 uni 原生插件，
+           见 native-build-guide §4）、支付（Phase 5 上店时替换为 IAP，
+           见 docs/payment-iap-design.md） */
+        "modules" : {
+            "Camera" : {},
+            "Gallery" : {},
+            "Payment" : {},
+            "Push" : {}
+        },
         /* 应用发布信息 */
         "distribute" : {
-            /* android打包配置 */
+            /* android打包配置 — 权限最小化：仅相机/相册/网络/振动，
+               READ_PHONE_STATE/READ_LOGS 等隐私红旗权限已刻意移除 */
             "android" : {
                 "permissions" : [
-                    "<uses-permission android:name=\"android.permission.CHANGE_NETWORK_STATE\"/>",
-                    "<uses-permission android:name=\"android.permission.MOUNT_UNMOUNT_FILESYSTEMS\"/>",
-                    "<uses-permission android:name=\"android.permission.VIBRATE\"/>",
-                    "<uses-permission android:name=\"android.permission.READ_LOGS\"/>",
-                    "<uses-permission android:name=\"android.permission.ACCESS_WIFI_STATE\"/>",
-                    "<uses-feature android:name=\"android.hardware.camera.autofocus\"/>",
+                    "<uses-permission android:name=\"android.permission.INTERNET\"/>",
                     "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>",
+                    "<uses-permission android:name=\"android.permission.ACCESS_WIFI_STATE\"/>",
                     "<uses-permission android:name=\"android.permission.CAMERA\"/>",
-                    "<uses-permission android:name=\"android.permission.GET_ACCOUNTS\"/>",
-                    "<uses-permission android:name=\"android.permission.READ_PHONE_STATE\"/>",
-                    "<uses-permission android:name=\"android.permission.CHANGE_WIFI_STATE\"/>",
-                    "<uses-permission android:name=\"android.permission.WAKE_LOCK\"/>",
-                    "<uses-permission android:name=\"android.permission.FLASHLIGHT\"/>",
                     "<uses-feature android:name=\"android.hardware.camera\"/>",
-                    "<uses-permission android:name=\"android.permission.WRITE_SETTINGS\"/>"
-                ]
+                    "<uses-feature android:name=\"android.hardware.camera.autofocus\"/>",
+                    "<uses-permission android:name=\"android.permission.VIBRATE\"/>",
+                    "<uses-permission android:name=\"android.permission.WAKE_LOCK\"/>"
+                ],
+                "minSdkVersion" : 24,
+                "targetSdkVersion" : 34
             },
-            /* ios打包配置 */
-            "ios" : {},
-            /* SDK配置 */
+            /* ios打包配置 — 隐私用途描述为 App Store 审核硬性要求 */
+            "ios" : {
+                "privacyDescription" : {
+                    "NSCameraUsageDescription" : "用于拍摄面部与掌心照片进行特质分析",
+                    "NSPhotoLibraryUsageDescription" : "用于从相册选择照片进行特质分析",
+                    "NSPhotoLibraryAddUsageDescription" : "用于保存分析报告图片"
+                },
+                "deploymentTarget" : "13.0"
+            },
+            /* SDK配置：真实 key 在 HBuilderX 打包界面 / 云打包配置中填入，
+               不入库。JPush 用 DCloud 插件市场的极光官方插件（JG-JPush），
+               appKey 与 .env 的 JPUSH_APP_KEY 一致 */
             "sdkConfigs" : {}
         }
     },
