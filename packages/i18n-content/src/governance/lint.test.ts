@@ -13,6 +13,10 @@ describe("lintWeixinMpCopy", () => {
       relationshipModePrompt: "", relationshipModeNewAcquaintance: "", relationshipModeFriend: "",
       relationshipModeColleague: "", relationshipModeClassmate: "", relationshipModeRomantic: "",
       relationshipModeSpouse: "", relationshipModeSibling: "",
+      palmAddonTitle: "", palmAddonHint: "", palmCaptureTitle: "",
+      registerTitle: "", registerSubtitle: "", registerPhonePlaceholder: "", registerCodePlaceholder: "",
+      registerRequestCode: "", registerCta: "", registrationRequiredHint: "",
+      purchaseTitle: "", purchaseCta: "", creditsBalanceLabel: "", insufficientCreditsHint: "",
       disclaimerFooter: "", configurationErrorTitle: "", configurationErrorBody: "",
     });
     expect(violations).toHaveLength(1);

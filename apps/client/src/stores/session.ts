@@ -5,6 +5,8 @@ import { detectLocale } from "../i18n";
 interface SessionState {
   token: string | null;
   userId: string | null;
+  /** true once the session belongs to a phone-registered account. */
+  registered: boolean;
   consentRecordId: string | null;
   lastCaptureId: string | null;
   lastError: string | null;
@@ -19,6 +21,7 @@ export const useSessionStore = defineStore("session", {
   state: (): SessionState => ({
     token: (uni.getStorageSync("mx-token") as string) || null,
     userId: (uni.getStorageSync("mx-user-id") as string) || null,
+    registered: uni.getStorageSync("mx-registered") === "1",
     consentRecordId: (uni.getStorageSync("mx-consent-id") as string) || null,
     lastCaptureId: null,
     lastError: null,
@@ -51,6 +54,23 @@ export const useSessionStore = defineStore("session", {
       this.consentRecordId = result.data.consentRecordIds["photo_processing"] ?? null;
       if (this.consentRecordId) uni.setStorageSync("mx-consent-id", this.consentRecordId);
       return this.consentRecordId !== null;
+    },
+
+    /** Called after successful OTP verification: swaps in the registered
+     *  session. Consent is per-user — if registration resolved to a DIFFERENT
+     *  account (existing phone), the guest's consent record no longer applies. */
+    adoptRegisteredSession(result: { token: string; userId: string }): void {
+      const sameUser = this.userId === result.userId;
+      this.token = result.token;
+      this.userId = result.userId;
+      this.registered = true;
+      uni.setStorageSync("mx-token", result.token);
+      uni.setStorageSync("mx-user-id", result.userId);
+      uni.setStorageSync("mx-registered", "1");
+      if (!sameUser) {
+        this.consentRecordId = null;
+        uni.removeStorageSync("mx-consent-id");
+      }
     },
   },
 });

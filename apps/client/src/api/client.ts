@@ -39,7 +39,10 @@ function parseFailure(status: number, body: unknown): ConfigurationRequired | Ap
       : Array.isArray((parsed as { message?: unknown })?.message)
         ? String((parsed as { message: unknown[] }).message[0])
         : `请求失败（HTTP ${status}）`;
-  return { kind: "error", status, message, ...(parsed?.code ? { code: parsed.code } : {}) };
+  // Structured backend errors (registration_required, insufficient_credits,
+  // otp_cooldown, …) surface via `code` so pages can route the user.
+  const code = parsed?.code ?? parsed?.error;
+  return { kind: "error", status, message, ...(code ? { code } : {}) };
 }
 
 function request<T>(options: {
@@ -85,6 +88,8 @@ export function uploadCapture(params: {
   consentRecordId: string;
   platformSurface: string;
   captureSource: "upload" | "camera";
+  /** face photo (default) or palm photo — selects the extraction pipeline. */
+  kind?: "face" | "palm";
 }): Promise<ApiResult<{ captureId: string; snapshotId: string }>> {
   return new Promise((resolve) => {
     uni.uploadFile({
@@ -96,6 +101,7 @@ export function uploadCapture(params: {
         consentRecordId: params.consentRecordId,
         platformSurface: params.platformSurface,
         captureSource: params.captureSource,
+        kind: params.kind ?? "face",
       },
       success: (res) => {
         const body = (() => {
@@ -132,8 +138,11 @@ export function createCompatibilityReport(params: {
   token: string;
   captureIdA: string;
   captureIdB: string;
+  palmCaptureIdA?: string;
+  palmCaptureIdB?: string;
   relationshipMode: "new_acquaintance" | "friend" | "colleague" | "classmate" | "romantic" | "spouse" | "sibling";
   locale: string;
+  platformSurface: string;
 }): Promise<ApiResult<CompatibilityResponse>> {
   return request({
     path: "/compatibility",
@@ -142,8 +151,11 @@ export function createCompatibilityReport(params: {
     body: {
       captureIdA: params.captureIdA,
       captureIdB: params.captureIdB,
+      ...(params.palmCaptureIdA ? { palmCaptureIdA: params.palmCaptureIdA } : {}),
+      ...(params.palmCaptureIdB ? { palmCaptureIdB: params.palmCaptureIdB } : {}),
       relationshipMode: params.relationshipMode,
       locale: params.locale,
+      platformSurface: params.platformSurface,
     },
   });
 }
@@ -151,6 +163,7 @@ export function createCompatibilityReport(params: {
 export function createReading(params: {
   token: string;
   captureId: string;
+  palmCaptureId?: string;
   locale: string;
   platformSurface: string;
 }): Promise<ApiResult<ReadingResponse>> {
@@ -158,6 +171,75 @@ export function createReading(params: {
     path: "/readings",
     method: "POST",
     token: params.token,
-    body: { captureId: params.captureId, locale: params.locale, platformSurface: params.platformSurface },
+    body: {
+      captureId: params.captureId,
+      ...(params.palmCaptureId ? { palmCaptureId: params.palmCaptureId } : {}),
+      locale: params.locale,
+      platformSurface: params.platformSurface,
+    },
+  });
+}
+
+// ---- Registration (phone OTP; app/web surfaces only) ----
+
+export function requestOtp(phone: string): Promise<ApiResult<{ cooldownSeconds: number }>> {
+  return request({ path: "/auth/otp/request", method: "POST", body: { phone } });
+}
+
+export function verifyOtp(params: {
+  phone: string;
+  code: string;
+  /** Existing guest token — passing it upgrades the guest account in place. */
+  guestToken?: string;
+}): Promise<ApiResult<{ token: string; userId: string; registered: true }>> {
+  return request({
+    path: "/auth/otp/verify",
+    method: "POST",
+    ...(params.guestToken ? { token: params.guestToken } : {}),
+    body: { phone: params.phone, code: params.code },
+  });
+}
+
+// ---- Credits & orders ----
+
+export function getCreditsBalance(token: string): Promise<ApiResult<{ balance: number }>> {
+  return request({ path: "/credits", method: "GET", token });
+}
+
+export interface PaymentOptions {
+  surface: string;
+  channels: Array<{ provider: "wechat_pay" | "alipay"; flow: "jsapi" | "h5" | "page" }>;
+  skus: Array<{ sku: string; credits: number; amountCents: number }>;
+}
+
+export function getPaymentOptions(token: string, surface: string): Promise<ApiResult<PaymentOptions>> {
+  return request({ path: `/payments/options?surface=${encodeURIComponent(surface)}`, method: "GET", token });
+}
+
+export interface CreateOrderResponse {
+  orderId: string;
+  tradeNo: string;
+  sku: string;
+  amountCents: number;
+  credentials: { provider: string; flow: string; payload: Record<string, string> };
+}
+
+export function createOrder(params: {
+  token: string;
+  sku: string;
+  provider: "wechat_pay" | "alipay";
+  flow: "jsapi" | "h5" | "page";
+  payerOpenId?: string;
+}): Promise<ApiResult<CreateOrderResponse>> {
+  return request({
+    path: "/orders",
+    method: "POST",
+    token: params.token,
+    body: {
+      sku: params.sku,
+      provider: params.provider,
+      flow: params.flow,
+      ...(params.payerOpenId ? { payerOpenId: params.payerOpenId } : {}),
+    },
   });
 }

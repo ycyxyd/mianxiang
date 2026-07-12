@@ -31,4 +31,18 @@ export const content: CopyKeys = {
   configurationErrorTitle: "Funktion vorübergehend nicht verfügbar",
   configurationErrorBody:
     "Der für diese Funktion erforderliche Dienst ist noch nicht konfiguriert. Bitte versuche es später erneut oder kontaktiere den Support.",
+  palmAddonTitle: "Kombinierte Gesichts- & Handlesung",
+  palmAddonHint: "Füge ein Handflächenfoto hinzu — Gesichts- und Handlesung ergänzen sich zu einem vollständigeren Bild (für registrierte Nutzer).",
+  palmCaptureTitle: "Fotografiere deine Handfläche oder lade ein Foto hoch",
+  registerTitle: "Registrieren / Anmelden",
+  registerSubtitle: "Registriere dich für kombinierte Gesichts- & Handlesungen und mehr",
+  registerPhonePlaceholder: "Handynummer (Festlandchina)",
+  registerCodePlaceholder: "6-stelliger Code",
+  registerRequestCode: "Code senden",
+  registerCta: "Verifizieren & anmelden",
+  registrationRequiredHint: "Die kombinierte Lesung erfordert ein registriertes Konto. Bitte registriere dich zuerst mit deiner Handynummer.",
+  purchaseTitle: "Guthaben kaufen",
+  purchaseCta: "Jetzt bezahlen",
+  creditsBalanceLabel: "Verbleibendes Guthaben",
+  insufficientCreditsHint: "Nicht genügend Guthaben — bitte kaufe mehr, um fortzufahren.",
 };

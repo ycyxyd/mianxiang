@@ -9,21 +9,52 @@ const session = useSessionStore();
 
 const previewPath = ref<string | null>(null);
 const captureSource = ref<"upload" | "camera">("upload");
+/** Optional palm photo for the combined face+palm (手面相合参) reading. */
+const palmPreviewPath = ref<string | null>(null);
+const palmCaptureSource = ref<"upload" | "camera">("upload");
 const busy = ref(false);
 const statusLabel = ref<string | null>(null);
 const errorMessage = ref<string | null>(null);
 
-function choosePhoto(source: "album" | "camera") {
+function choosePhoto(source: "album" | "camera", target: "face" | "palm" = "face") {
   errorMessage.value = null;
   uni.chooseImage({
     count: 1,
     sizeType: ["compressed"],
     sourceType: [source],
     success: (res) => {
-      previewPath.value = res.tempFilePaths[0] ?? null;
-      captureSource.value = source === "camera" ? "camera" : "upload";
+      const path = res.tempFilePaths[0] ?? null;
+      if (target === "palm") {
+        palmPreviewPath.value = path;
+        palmCaptureSource.value = source === "camera" ? "camera" : "upload";
+      } else {
+        previewPath.value = path;
+        captureSource.value = source === "camera" ? "camera" : "upload";
+      }
     },
   });
+}
+
+function handleFailure(result: { kind: string; message?: string; code?: string }) {
+  if (result.kind === "configuration_required") {
+    errorMessage.value = copy.configurationErrorBody;
+    return;
+  }
+  if (result.code === "registration_required") {
+    errorMessage.value = copy.registrationRequiredHint;
+    // #ifndef MP-WEIXIN
+    uni.navigateTo({ url: "/pages/account/register" });
+    // #endif
+    return;
+  }
+  if (result.code === "insufficient_credits") {
+    errorMessage.value = copy.insufficientCreditsHint;
+    // #ifndef MP-WEIXIN
+    uni.navigateTo({ url: "/pages/account/credits" });
+    // #endif
+    return;
+  }
+  errorMessage.value = result.message ?? copy.configurationErrorBody;
 }
 
 async function onAnalyze() {
@@ -44,20 +75,41 @@ async function onAnalyze() {
     consentRecordId: session.consentRecordId,
     platformSurface: currentSurface(),
     captureSource: captureSource.value,
+    kind: "face",
   });
 
   if (upload.kind !== "ok") {
     busy.value = false;
     statusLabel.value = null;
-    errorMessage.value = upload.kind === "configuration_required" ? copy.configurationErrorBody : upload.message;
+    handleFailure(upload);
     return;
   }
 
   session.lastCaptureId = upload.data.captureId;
 
+  let palmCaptureId: string | undefined;
+  if (palmPreviewPath.value) {
+    const palmUpload = await uploadCapture({
+      token: session.token,
+      filePath: palmPreviewPath.value,
+      consentRecordId: session.consentRecordId,
+      platformSurface: currentSurface(),
+      captureSource: palmCaptureSource.value,
+      kind: "palm",
+    });
+    if (palmUpload.kind !== "ok") {
+      busy.value = false;
+      statusLabel.value = null;
+      handleFailure(palmUpload);
+      return;
+    }
+    palmCaptureId = palmUpload.data.captureId;
+  }
+
   const reading = await createReading({
     token: session.token,
     captureId: upload.data.captureId,
+    ...(palmCaptureId ? { palmCaptureId } : {}),
     locale: detectLocale(),
     platformSurface: currentSurface(),
   });
@@ -66,7 +118,7 @@ async function onAnalyze() {
   statusLabel.value = null;
 
   if (reading.kind !== "ok") {
-    errorMessage.value = reading.kind === "configuration_required" ? copy.configurationErrorBody : reading.message;
+    handleFailure(reading);
     return;
   }
   if (reading.data.status !== "succeeded" || !reading.data.output) {
@@ -94,6 +146,21 @@ async function onAnalyze() {
     <view class="actions">
       <button class="secondary" :disabled="busy" @click="choosePhoto('album')">相册选择</button>
       <button class="secondary" :disabled="busy" @click="choosePhoto('camera')">拍摄照片</button>
+    </view>
+
+    <view class="palm-addon">
+      <view class="palm-head">
+        <text class="palm-title">{{ copy.palmAddonTitle }}</text>
+        <text v-if="palmPreviewPath" class="palm-clear" @click="palmPreviewPath = null">✕</text>
+      </view>
+      <text class="palm-hint">{{ copy.palmAddonHint }}</text>
+      <view class="palm-slot" @click="choosePhoto('album', 'palm')">
+        <image v-if="palmPreviewPath" :src="palmPreviewPath" mode="aspectFill" class="palm-image" />
+        <view v-else class="palm-placeholder">
+          <text class="palm-seal">掌</text>
+          <text class="placeholder-hint">{{ copy.palmCaptureTitle }}</text>
+        </view>
+      </view>
     </view>
 
     <button class="cta" :disabled="!previewPath || busy" @click="onAnalyze">
@@ -173,6 +240,75 @@ async function onAnalyze() {
       border: none;
     }
   }
+}
+
+.palm-addon {
+  background: #fffdf9;
+  border-radius: $mx-radius-card;
+  border: 2rpx solid rgba(184, 148, 90, 0.35);
+  padding: 28rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.palm-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.palm-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: $mx-ink;
+}
+
+.palm-clear {
+  color: #a89f92;
+  font-size: 28rpx;
+  padding: 0 8rpx;
+}
+
+.palm-hint {
+  font-size: 22rpx;
+  color: $mx-ink-soft;
+  line-height: 1.6;
+}
+
+.palm-slot {
+  height: 240rpx;
+  border-radius: 20rpx;
+  overflow: hidden;
+  border: 2rpx dashed rgba(184, 148, 90, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.palm-image {
+  width: 100%;
+  height: 100%;
+}
+
+.palm-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.palm-seal {
+  width: 56rpx;
+  height: 56rpx;
+  border: 3rpx solid $mx-gold;
+  border-radius: 12rpx;
+  color: $mx-gold;
+  font-size: 32rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .cta {

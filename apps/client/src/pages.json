@@ -50,7 +50,23 @@
         "navigationBarTitleText": "相合度解读"
         // #endif
       }
+    },
+    // 注册/购买页仅存在于非小程序构建：小程序端不需要注册系统（Phase 3 用微信登录），
+    // 支付走 JSAPI（同样 Phase 3），条件编译保证这两页不进入 mp-weixin 包。
+    // #ifndef MP-WEIXIN
+    {
+      "path": "pages/account/register",
+      "style": {
+        "navigationBarTitleText": "注册 / 登录"
+      }
+    },
+    {
+      "path": "pages/account/credits",
+      "style": {
+        "navigationBarTitleText": "购买额度"
+      }
     }
+    // #endif
   ],
   "globalStyle": {
     // #ifdef MP-WEIXIN

@@ -44,13 +44,10 @@ test.describe("compatibility flow", () => {
   });
 
   test("a low-score report renders dimensions AND the constructive closing", async ({ page }) => {
-    await CONSENT_ROUTES(page);
-    await page.goto("/");
-    await page.locator(".consent-card .secondary-cta").click();
-
-    // Seed the result storage directly and open the result page — the
-    // upload path needs real file choosers which the fullstack suite covers.
-    await page.evaluate(() => {
+    // Seed the result storage BEFORE the SPA boots (deterministic under
+    // parallel workers) and open the result page directly — the upload path
+    // needs real file choosers which the fullstack suite covers.
+    await page.addInitScript(() => {
       localStorage.setItem(
         "mx-last-compatibility",
         JSON.stringify({

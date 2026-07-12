@@ -106,13 +106,28 @@ async function onAnalyze() {
     captureIdB,
     relationshipMode: relationshipMode.value,
     locale: detectLocale(),
+    platformSurface: currentSurface(),
   });
 
   busy.value = false;
   statusLabel.value = null;
 
   if (report.kind !== "ok") {
-    errorMessage.value = report.kind === "configuration_required" ? copy.configurationErrorBody : report.message;
+    if (report.kind === "configuration_required") {
+      errorMessage.value = copy.configurationErrorBody;
+    } else if (report.code === "insufficient_credits") {
+      errorMessage.value = copy.insufficientCreditsHint;
+      // #ifndef MP-WEIXIN
+      uni.navigateTo({ url: "/pages/account/credits" });
+      // #endif
+    } else if (report.code === "registration_required") {
+      errorMessage.value = copy.registrationRequiredHint;
+      // #ifndef MP-WEIXIN
+      uni.navigateTo({ url: "/pages/account/register" });
+      // #endif
+    } else {
+      errorMessage.value = report.message;
+    }
     return;
   }
   if (report.data.status !== "succeeded" || !report.data.output) {

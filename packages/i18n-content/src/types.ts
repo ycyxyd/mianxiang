@@ -37,6 +37,24 @@ export interface CopyKeys {
   disclaimerFooter: string;
   configurationErrorTitle: string;
   configurationErrorBody: string;
+  /** Palm (掌纹/手相) add-on — repositioned variant must stay clear of
+   *  看相/手相-adjacent framing on the weixin-mp surface. */
+  palmAddonTitle: string;
+  palmAddonHint: string;
+  palmCaptureTitle: string;
+  /** Phone-OTP registration (app/web surfaces only; weixin-mp never links here). */
+  registerTitle: string;
+  registerSubtitle: string;
+  registerPhonePlaceholder: string;
+  registerCodePlaceholder: string;
+  registerRequestCode: string;
+  registerCta: string;
+  registrationRequiredHint: string;
+  /** Credits purchase page. */
+  purchaseTitle: string;
+  purchaseCta: string;
+  creditsBalanceLabel: string;
+  insufficientCreditsHint: string;
 }
 
 export type ContentVariant = "repositioned" | "direct";

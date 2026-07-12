@@ -30,4 +30,18 @@ export const content: CopyKeys = {
   configurationErrorTitle: "Funktion vorübergehend nicht verfügbar",
   configurationErrorBody:
     "Der für diese Funktion erforderliche Dienst ist noch nicht konfiguriert. Bitte versuche es später erneut oder kontaktiere den Support.",
+  palmAddonTitle: "Handlinien-Einblicke",
+  palmAddonHint: "Füge ein Foto deiner Handfläche hinzu für zusätzliche Einblick-Dimensionen (optional).",
+  palmCaptureTitle: "Fotografiere deine Handfläche oder lade ein Foto hoch",
+  registerTitle: "Registrieren / Anmelden",
+  registerSubtitle: "Registriere dich, um weitere Premium-Funktionen freizuschalten",
+  registerPhonePlaceholder: "Handynummer (Festlandchina)",
+  registerCodePlaceholder: "6-stelliger Code",
+  registerRequestCode: "Code senden",
+  registerCta: "Verifizieren & anmelden",
+  registrationRequiredHint: "Diese Funktion erfordert ein registriertes Konto. Bitte registriere dich zuerst mit deiner Handynummer.",
+  purchaseTitle: "Guthaben kaufen",
+  purchaseCta: "Jetzt bezahlen",
+  creditsBalanceLabel: "Verbleibendes Guthaben",
+  insufficientCreditsHint: "Nicht genügend Guthaben — bitte kaufe mehr, um fortzufahren.",
 };
