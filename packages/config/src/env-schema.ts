@@ -60,6 +60,13 @@ const pushSchema = z.object({
   WECHAT_MP_APP_SECRET: z.string().min(1),
 });
 
+// Same two variables as pushSchema's WeChat pair, validated independently so
+// WeChat login (jscode2session) can be configured without JPush credentials.
+const wechatMpSchema = z.object({
+  WECHAT_MP_APP_ID: z.string().min(1),
+  WECHAT_MP_APP_SECRET: z.string().min(1),
+});
+
 // WeChat Pay and Alipay are validated separately so a merchant that has only
 // onboarded one channel can run with the other disabled — the unconfigured
 // channel throws ConfigurationRequiredError at its own factory, not at boot.
@@ -98,4 +105,5 @@ export const providerEnvSchemas = {
   payment: paymentSchema,
   wechat_pay: wechatPaySchema,
   alipay: alipaySchema,
+  wechat_mp: wechatMpSchema,
 } as const;

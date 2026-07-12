@@ -4,6 +4,7 @@ import { PrismaService } from "../../common/prisma.service.js";
 import { CreditsService } from "../credits/credits.service.js";
 import { JwtService } from "./jwt.service.js";
 import { OtpService, type OtpVerifyResult } from "./otp.service.js";
+import { WechatAuthService, type WechatLoginResult } from "./wechat-auth.service.js";
 
 const guestSessionRequestSchema = z.object({
   locale: z.enum(["zh-CN", "en", "de"]).default("zh-CN"),
@@ -16,6 +17,11 @@ const otpRequestSchema = z.object({
 const otpVerifySchema = z.object({
   phone: z.string().min(11).max(20),
   code: z.string().length(6),
+});
+
+const wechatLoginSchema = z.object({
+  /** Temporary code from uni.login()/wx.login() on the weixin-mp surface. */
+  code: z.string().min(1).max(128),
 });
 
 const LOCALE_TO_DB = { "zh-CN": "zh_CN", en: "en", de: "de" } as const;
@@ -33,7 +39,15 @@ export class AuthController {
     @Inject(JwtService) private readonly jwtService: JwtService,
     @Inject(CreditsService) private readonly creditsService: CreditsService,
     @Inject(OtpService) private readonly otpService: OtpService,
+    @Inject(WechatAuthService) private readonly wechatAuthService: WechatAuthService,
   ) {}
+
+  /** WeChat Mini Program login — replaces registration on the weixin-mp surface. */
+  @Post("wechat/login")
+  async wechatLogin(@Body() body: unknown): Promise<WechatLoginResult> {
+    const { code } = wechatLoginSchema.parse(body);
+    return this.wechatAuthService.loginWithCode(code);
+  }
 
   @Post("guest")
   async createGuestSession(@Body() body: unknown): Promise<{ token: string; userId: string }> {

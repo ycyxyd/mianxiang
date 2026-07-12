@@ -180,6 +180,12 @@ export function createReading(params: {
   });
 }
 
+// ---- WeChat Mini Program login (weixin-mp surface only) ----
+
+export function wechatLogin(code: string): Promise<ApiResult<{ token: string; userId: string; registered: true }>> {
+  return request({ path: "/auth/wechat/login", method: "POST", body: { code } });
+}
+
 // ---- Registration (phone OTP; app/web surfaces only) ----
 
 export function requestOtp(phone: string): Promise<ApiResult<{ cooldownSeconds: number }>> {

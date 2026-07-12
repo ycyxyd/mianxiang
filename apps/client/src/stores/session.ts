@@ -1,6 +1,24 @@
 import { defineStore } from "pinia";
-import { createGuestSession, grantConsent } from "../api/client";
+import { createGuestSession, grantConsent, wechatLogin } from "../api/client";
 import { detectLocale } from "../i18n";
+
+/** weixin-mp: exchange a uni.login() code for a WeChat-identity session. */
+async function createWechatSession(): Promise<
+  { kind: "ok"; data: { token: string; userId: string } } | { kind: "error"; message: string }
+> {
+  const code = await new Promise<string | null>((resolve) => {
+    uni.login({
+      provider: "weixin",
+      success: (res) => resolve(res.code ?? null),
+      fail: () => resolve(null),
+    });
+  });
+  if (!code) return { kind: "error", message: "微信登录失败，请重试。" };
+
+  const result = await wechatLogin(code);
+  if (result.kind !== "ok") return { kind: "error", message: result.message };
+  return { kind: "ok", data: result.data };
+}
 
 interface SessionState {
   token: string | null;
@@ -30,6 +48,25 @@ export const useSessionStore = defineStore("session", {
   actions: {
     async ensureSession(): Promise<boolean> {
       if (this.token) return true;
+
+      // #ifdef MP-WEIXIN
+      // The mini program has no guest/registration flow — WeChat identity IS
+      // the account (product decision; registration exists on app/web only).
+      const wechatResult = await createWechatSession();
+      if (wechatResult.kind !== "ok") {
+        this.lastError = wechatResult.message;
+        return false;
+      }
+      this.token = wechatResult.data.token;
+      this.userId = wechatResult.data.userId;
+      this.registered = true;
+      uni.setStorageSync("mx-token", this.token);
+      uni.setStorageSync("mx-user-id", this.userId);
+      uni.setStorageSync("mx-registered", "1");
+      return true;
+      // #endif
+
+      // #ifndef MP-WEIXIN
       const result = await createGuestSession(detectLocale());
       if (result.kind !== "ok") {
         this.lastError = result.message;
@@ -40,6 +77,7 @@ export const useSessionStore = defineStore("session", {
       uni.setStorageSync("mx-token", this.token);
       uni.setStorageSync("mx-user-id", this.userId);
       return true;
+      // #endif
     },
 
     async ensureConsent(): Promise<boolean> {
