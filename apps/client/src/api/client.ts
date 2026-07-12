@@ -180,6 +180,27 @@ export function createReading(params: {
   });
 }
 
+// ---- Push subscriptions ----
+
+export function registerPushSubscription(params: {
+  token: string;
+  channel: "jpush_device" | "weixin_subscribe_msg";
+  /** JPush registration_id; weixin subscriptions derive the openid server-side. */
+  deviceToken?: string;
+  platform: "weixin_mp" | "web" | "app_android" | "app_ios" | "app_harmony";
+}): Promise<ApiResult<{ subscriptionId: string }>> {
+  return request({
+    path: "/push/subscriptions",
+    method: "POST",
+    token: params.token,
+    body: {
+      channel: params.channel,
+      ...(params.deviceToken ? { token: params.deviceToken } : {}),
+      platform: params.platform,
+    },
+  });
+}
+
 // ---- WeChat Mini Program login (weixin-mp surface only) ----
 
 export function wechatLogin(code: string): Promise<ApiResult<{ token: string; userId: string; registered: true }>> {

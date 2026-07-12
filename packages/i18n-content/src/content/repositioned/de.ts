@@ -44,4 +44,5 @@ export const content: CopyKeys = {
   purchaseCta: "Jetzt bezahlen",
   creditsBalanceLabel: "Verbleibendes Guthaben",
   insufficientCreditsHint: "Nicht genügend Guthaben — bitte kaufe mehr, um fortzufahren.",
+  iosPurchaseBlockedHint: "Aufgrund von Plattformrichtlinien sind Käufe unter iOS hier nicht verfügbar.",
 };

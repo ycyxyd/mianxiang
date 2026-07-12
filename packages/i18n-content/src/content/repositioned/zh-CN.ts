@@ -42,4 +42,5 @@ export const content: CopyKeys = {
   purchaseCta: "立即支付",
   creditsBalanceLabel: "剩余额度",
   insufficientCreditsHint: "额度不足，请购买后继续使用。",
+  iosPurchaseBlockedHint: "受平台政策限制，iOS 端暂不支持在此购买。",
 };

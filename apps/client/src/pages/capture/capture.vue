@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { uploadCapture, createReading } from "../../api/client";
 import { currentSurface, detectLocale, useCopy } from "../../i18n";
+import { requestResultReadySubscription } from "../../push/subscribe";
 import { useSessionStore } from "../../stores/session";
 
 const copy = useCopy();
@@ -68,6 +69,9 @@ async function onAnalyze() {
   busy.value = true;
   errorMessage.value = null;
   statusLabel.value = copy.analyzingLabel;
+
+  // MP only: one-time subscribe-message grant must follow the user gesture.
+  requestResultReadySubscription(session.token);
 
   const upload = await uploadCapture({
     token: session.token,

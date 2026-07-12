@@ -24,6 +24,20 @@ const options = ref<PaymentOptions | null>(null);
 const selectedSku = ref<string | null>(null);
 const busy = ref(false);
 const errorMessage = ref<string | null>(null);
+const successMessage = ref<string | null>(null);
+
+/** WeChat policy blocks virtual-goods payment inside iOS mini-program
+ *  clients — the purchase UI is hidden there rather than faked. */
+const iosMpPaymentBlocked = ref(false);
+// #ifdef MP-WEIXIN
+iosMpPaymentBlocked.value = uni.getSystemInfoSync().platform === "ios";
+// #endif
+
+async function refreshBalance() {
+  if (!session.token) return;
+  const result = await getCreditsBalance(session.token);
+  if (result.kind === "ok") balance.value = result.data.balance;
+}
 
 onShow(async () => {
   errorMessage.value = null;
@@ -52,6 +66,7 @@ async function pay(provider: "wechat_pay" | "alipay", flow: "jsapi" | "h5" | "pa
   if (!session.token || !selectedSku.value || busy.value) return;
   busy.value = true;
   errorMessage.value = null;
+  successMessage.value = null;
 
   const order = await createOrder({ token: session.token, sku: selectedSku.value, provider, flow });
   busy.value = false;
@@ -60,6 +75,32 @@ async function pay(provider: "wechat_pay" | "alipay", flow: "jsapi" | "h5" | "pa
     errorMessage.value = order.kind === "configuration_required" ? copy.configurationErrorBody : order.message;
     return;
   }
+
+  // #ifdef MP-WEIXIN
+  // JSAPI: the backend returned the ready-to-use wx.requestPayment parameter
+  // set (signed server-side against the merchant key).
+  const jsapi = order.data.credentials.payload;
+  uni.requestPayment({
+    provider: "wxpay",
+    timeStamp: jsapi.timeStamp ?? "",
+    nonceStr: jsapi.nonceStr ?? "",
+    package: jsapi.package ?? "",
+    signType: (jsapi.signType ?? "RSA") as "MD5",
+    paySign: jsapi.paySign ?? "",
+    success: () => {
+      successMessage.value = "✓";
+      // The credit lands when the signature-verified notify arrives — give
+      // the webhook a moment, then refresh the balance.
+      setTimeout(() => void refreshBalance(), 2500);
+    },
+    fail: (err) => {
+      if (!String(err.errMsg ?? "").includes("cancel")) {
+        errorMessage.value = copy.configurationErrorBody;
+      }
+    },
+  });
+  return;
+  // #endif
 
   // #ifdef H5
   const redirect = order.data.credentials.payload.cashier_url ?? order.data.credentials.payload.h5_url;
@@ -94,7 +135,7 @@ async function pay(provider: "wechat_pay" | "alipay", flow: "jsapi" | "h5" | "pa
       </view>
     </view>
 
-    <view v-if="options" class="channels">
+    <view v-if="options && !iosMpPaymentBlocked" class="channels">
       <button
         v-for="channel in options.channels"
         :key="channel.provider + channel.flow"
@@ -106,7 +147,9 @@ async function pay(provider: "wechat_pay" | "alipay", flow: "jsapi" | "h5" | "pa
         {{ channel.provider === "alipay" ? "支付宝" : "微信支付" }} · {{ copy.purchaseCta }}
       </button>
     </view>
+    <text v-if="iosMpPaymentBlocked" class="ios-blocked">{{ copy.iosPurchaseBlockedHint }}</text>
 
+    <text v-if="successMessage" class="success">{{ successMessage }}</text>
     <text v-if="errorMessage" class="error">{{ errorMessage }}</text>
     <text class="footer">{{ copy.disclaimerFooter }}</text>
   </view>
@@ -212,6 +255,20 @@ async function pay(provider: "wechat_pay" | "alipay", flow: "jsapi" | "h5" | "pa
 .error {
   color: $mx-vermilion-deep;
   font-size: 26rpx;
+  line-height: 1.6;
+}
+
+.success {
+  color: $mx-jade;
+  font-size: 30rpx;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ios-blocked {
+  font-size: 24rpx;
+  color: $mx-ink-soft;
+  text-align: center;
   line-height: 1.6;
 }
 

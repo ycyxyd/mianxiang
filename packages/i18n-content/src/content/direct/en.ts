@@ -44,4 +44,5 @@ export const content: CopyKeys = {
   purchaseCta: "Pay now",
   creditsBalanceLabel: "Credits left",
   insufficientCreditsHint: "Not enough credits — purchase more to continue.",
+  iosPurchaseBlockedHint: "Due to platform policy, purchases are not available on iOS here.",
 };

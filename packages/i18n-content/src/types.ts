@@ -55,6 +55,8 @@ export interface CopyKeys {
   purchaseCta: string;
   creditsBalanceLabel: string;
   insufficientCreditsHint: string;
+  /** WeChat blocks virtual-goods purchases in iOS mini-program clients. */
+  iosPurchaseBlockedHint: string;
 }
 
 export type ContentVariant = "repositioned" | "direct";

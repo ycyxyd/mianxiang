@@ -17,6 +17,7 @@ describe("lintWeixinMpCopy", () => {
       registerTitle: "", registerSubtitle: "", registerPhonePlaceholder: "", registerCodePlaceholder: "",
       registerRequestCode: "", registerCta: "", registrationRequiredHint: "",
       purchaseTitle: "", purchaseCta: "", creditsBalanceLabel: "", insufficientCreditsHint: "",
+      iosPurchaseBlockedHint: "",
       disclaimerFooter: "", configurationErrorTitle: "", configurationErrorBody: "",
     });
     expect(violations).toHaveLength(1);

@@ -51,8 +51,7 @@
         // #endif
       }
     },
-    // 注册/购买页仅存在于非小程序构建：小程序端不需要注册系统（Phase 3 用微信登录），
-    // 支付走 JSAPI（同样 Phase 3），条件编译保证这两页不进入 mp-weixin 包。
+    // 注册页仅存在于非小程序构建：小程序端不需要注册系统（微信登录即身份）。
     // #ifndef MP-WEIXIN
     {
       "path": "pages/account/register",
@@ -60,13 +59,15 @@
         "navigationBarTitleText": "注册 / 登录"
       }
     },
+    // #endif
+    // 购买页所有端都有：小程序端走 JSAPI 支付（iOS 小程序客户端因微信虚拟
+    // 支付政策隐藏购买入口），Web/App 端走 H5/页面收银台跳转。
     {
       "path": "pages/account/credits",
       "style": {
         "navigationBarTitleText": "购买额度"
       }
     }
-    // #endif
   ],
   "globalStyle": {
     // #ifdef MP-WEIXIN
