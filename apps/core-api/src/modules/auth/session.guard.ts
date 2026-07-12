@@ -4,6 +4,8 @@ import { JwtService } from "./jwt.service.js";
 
 export interface AuthenticatedRequest extends Request {
   userId: string;
+  /** Set when the session belongs to a registered (phone-verified) account. */
+  registered: boolean;
 }
 
 @Injectable()
@@ -18,6 +20,7 @@ export class SessionGuard implements CanActivate {
     }
     const claims = this.jwtService.verify(header.slice("Bearer ".length));
     request.userId = claims.userId;
+    request.registered = claims.registered === true;
     return true;
   }
 }

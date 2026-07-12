@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Param, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, Get, Inject, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { z } from "zod";
 import { relationshipModeSchema } from "@mianxiang/schema";
 import { SessionGuard, type AuthenticatedRequest } from "../auth/session.guard.js";
@@ -11,6 +11,7 @@ const createCompatibilitySchema = z.object({
   palmCaptureIdB: z.string().uuid().optional(),
   relationshipMode: relationshipModeSchema,
   locale: z.enum(["zh-CN", "en", "de"]),
+  platformSurface: z.enum(["weixin-mp", "web", "app-android", "app-ios", "app-harmony"]).default("web"),
 });
 
 @Controller("compatibility")
@@ -21,6 +22,16 @@ export class CompatibilityController {
   @Post()
   async create(@Req() req: AuthenticatedRequest, @Body() body: unknown): Promise<CompatibilityResult> {
     const fields = createCompatibilitySchema.parse(body);
+
+    // Premium gating mirrors readings: palm-enhanced matching on app/web
+    // surfaces requires a registered account; weixin-mp is exempt.
+    if (fields.palmCaptureIdA && fields.platformSurface !== "weixin-mp" && !req.registered) {
+      throw new ForbiddenException({
+        error: "registration_required",
+        message: "手面相结合匹配为注册用户功能，请先完成手机号注册。",
+      });
+    }
+
     return this.compatibilityService.createReport({
       userId: req.userId,
       captureIdA: fields.captureIdA,

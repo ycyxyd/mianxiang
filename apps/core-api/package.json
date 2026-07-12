@@ -15,9 +15,12 @@
     "prisma:migrate": "prisma migrate dev"
   },
   "dependencies": {
+    "@alicloud/dysmsapi20170525": "^3.1.2",
+    "@alicloud/openapi-client": "^0.4.13",
     "@anthropic-ai/sdk": "^0.32.1",
     "ali-oss": "^6.21.0",
     "alipay-sdk": "^4.14.0",
+    "ioredis": "^5.4.2",
     "wechatpay-node-v3": "^2.2.1",
     "cos-nodejs-sdk-v5": "^2.14.6",
     "jsonwebtoken": "^9.0.2",

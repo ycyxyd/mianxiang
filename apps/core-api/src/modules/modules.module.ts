@@ -17,6 +17,7 @@ import { FeatureExtractionService } from "../vision/feature-extraction.service.j
 import { STORAGE_PROVIDER_TOKEN } from "../providers/storage/storage-provider.interface.js";
 import { createStorageProvider } from "../providers/storage/storage.factory.js";
 import { PaymentChannelRegistry } from "../providers/payment/payment-channel.registry.js";
+import { OtpService } from "./auth/otp.service.js";
 import { CreditsService } from "./credits/credits.service.js";
 import { OrdersService } from "./orders/orders.service.js";
 import { OrdersController } from "./orders/orders.controller.js";
@@ -46,6 +47,7 @@ import { PaymentNotifyController } from "./orders/payment-notify.controller.js";
     CreditsService,
     OrdersService,
     PaymentChannelRegistry,
+    OtpService,
     {
       provide: STORAGE_PROVIDER_TOKEN,
       // Fail-fast at bootstrap: an incomplete OSS/COS config prevents the app

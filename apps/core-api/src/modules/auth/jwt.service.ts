@@ -4,6 +4,9 @@ import { requireProviderConfig } from "@mianxiang/config";
 
 export interface SessionClaims {
   userId: string;
+  /** true once the user completed phone-OTP registration (or WeChat login) —
+   *  premium features on app surfaces are gated on this. Guest sessions omit it. */
+  registered?: boolean;
 }
 
 const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
@@ -22,7 +25,7 @@ export class JwtService {
       if (typeof payload === "string" || typeof payload.userId !== "string") {
         throw new UnauthorizedException("Malformed session token");
       }
-      return { userId: payload.userId };
+      return { userId: payload.userId, ...(payload.registered === true ? { registered: true } : {}) };
     } catch (err) {
       if (err instanceof UnauthorizedException) throw err;
       throw new UnauthorizedException("Invalid or expired session token");
