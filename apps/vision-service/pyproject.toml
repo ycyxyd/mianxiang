@@ -12,6 +12,9 @@ dependencies = [
     "python-multipart>=0.0.12",
     "Pillow>=11.0.0",
     "numpy>=1.26.0",
+    # palm-line extraction (app/palm) uses OpenCV directly; mediapipe already
+    # pulls it in transitively, but the direct use warrants a direct pin
+    "opencv-contrib-python>=4.10.0",
 ]
 
 [project.optional-dependencies]
