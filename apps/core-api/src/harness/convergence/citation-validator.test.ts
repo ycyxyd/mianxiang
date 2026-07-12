@@ -27,4 +27,41 @@ describe("CitationValidator", () => {
     expect(result.passed).toBe(false);
     expect(result.detail).toMatch(/nonexistent\.made_up_feature/);
   });
+
+  it("rejects palm.* citations when the user supplied NO palm capture", () => {
+    // 手面相合参 is optional — a face-only context must not let the model
+    // pretend it saw palm data.
+    const palmCitingReading = {
+      summary: "s",
+      traits: [
+        { title: "t1", narrative: "n", tone: "strength", sourceFeatureRefs: ["santing.middle_ratio"], theoryBasis: "santing_wuyan" },
+        { title: "t2", narrative: "n", tone: "neutral_observation", sourceFeatureRefs: ["palm.aspect_ratio"], theoryBasis: "wuxing_hand" },
+        { title: "t3", narrative: "n", tone: "growth_area", sourceFeatureRefs: ["wuyan.balance_score"], theoryBasis: "santing_wuyan" },
+      ],
+      disclaimer: "d",
+    };
+    const result = validator.validate("reading", palmCitingReading, CONTEXT);
+    expect(result.passed).toBe(false);
+    expect(result.detail).toMatch(/palm\.aspect_ratio/);
+  });
+
+  it("accepts palm.* citations when the combined context includes palm features", () => {
+    const combinedContext: HarnessContext = {
+      ...CONTEXT,
+      features: [
+        ...CONTEXT.features,
+        { featureRef: "palm.aspect_ratio", label: "l", value: 1.1, unit: "ratio", theoryBasis: "wuxing_hand" },
+      ],
+    };
+    const palmCitingReading = {
+      summary: "s",
+      traits: [
+        { title: "t1", narrative: "n", tone: "strength", sourceFeatureRefs: ["santing.middle_ratio"], theoryBasis: "santing_wuyan" },
+        { title: "t2", narrative: "n", tone: "neutral_observation", sourceFeatureRefs: ["palm.aspect_ratio"], theoryBasis: "wuxing_hand" },
+        { title: "t3", narrative: "n", tone: "growth_area", sourceFeatureRefs: ["wuyan.balance_score"], theoryBasis: "santing_wuyan" },
+      ],
+      disclaimer: "d",
+    };
+    expect(validator.validate("reading", palmCitingReading, combinedContext).passed).toBe(true);
+  });
 });
