@@ -3,6 +3,7 @@ import type {
   FeatureSnapshot,
   HarnessContext,
   MeasuredFeature,
+  PalmFeatureSnapshot,
   RelationshipMode,
   SupportedLocale,
   WuxingFaceShape,
@@ -19,11 +20,14 @@ import { computeCompatibilitySignals, computeWeightedOverallSignal } from "@mian
  */
 @Injectable()
 export class ContextBuilderService {
-  buildForReading(snapshot: FeatureSnapshot, locale: SupportedLocale): HarnessContext {
+  buildForReading(snapshot: FeatureSnapshot, locale: SupportedLocale, palm?: PalmFeatureSnapshot): HarnessContext {
+    // 手面相合参: palm features (五行手型/指比/掌纹线) simply extend the citable
+    // feature list — the same citation-validator rules apply to palm.* refs.
+    const features = [...allMeasuredFeatures(snapshot), ...(palm ? palmFeatureList(palm) : [])];
     return Object.freeze({
       kind: "reading",
       locale,
-      features: allMeasuredFeatures(snapshot),
+      features,
       policyVersion: CURRENT_POLICY_VERSION.version,
     });
   }
@@ -33,15 +37,17 @@ export class ContextBuilderService {
     snapshotB: FeatureSnapshot,
     relationshipMode: RelationshipMode,
     locale: SupportedLocale,
+    palms?: { palmA: PalmFeatureSnapshot; palmB: PalmFeatureSnapshot },
   ): HarnessContext {
-    const featuresA = allMeasuredFeatures(snapshotA);
-    const featuresB = allMeasuredFeatures(snapshotB);
+    const featuresA = [...allMeasuredFeatures(snapshotA), ...(palms ? palmFeatureList(palms.palmA) : [])];
+    const featuresB = [...allMeasuredFeatures(snapshotB), ...(palms ? palmFeatureList(palms.palmB) : [])];
 
     const signals = computeCompatibilitySignals(
       snapshotA.wuxing.faceShape as WuxingFaceShape,
       snapshotB.wuxing.faceShape as WuxingFaceShape,
       featuresA,
       featuresB,
+      palms ? { handShapeA: palms.palmA.palm.handShape, handShapeB: palms.palmB.palm.handShape } : undefined,
     );
 
     const theoryBasisFor = (dimension: string): MeasuredFeature["theoryBasis"] => {
@@ -78,4 +84,19 @@ export class ContextBuilderService {
       policyVersion: CURRENT_POLICY_VERSION.version,
     });
   }
+}
+
+/** Palm snapshot → citable feature list, including the hand-shape class
+ *  itself so narratives can reference the 五行手型 conclusion directly. */
+function palmFeatureList(palm: PalmFeatureSnapshot): MeasuredFeature[] {
+  return [
+    ...palm.palm.measurements,
+    {
+      featureRef: "palm.hand_shape_confidence",
+      label: `五行手型置信度（${palm.palm.handShape}）`,
+      value: palm.palm.shapeConfidence,
+      unit: "score",
+      theoryBasis: "wuxing_hand",
+    },
+  ];
 }

@@ -1,6 +1,6 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
-import type { ReadingOutput, SupportedLocale } from "@mianxiang/schema";
-import { featureSnapshotSchema } from "@mianxiang/schema";
+import type { PalmFeatureSnapshot, ReadingOutput, SupportedLocale } from "@mianxiang/schema";
+import { featureSnapshotSchema, palmFeatureSnapshotSchema } from "@mianxiang/schema";
 import { PrismaService } from "../../common/prisma.service.js";
 import { HarnessPipeline } from "../../harness/harness.pipeline.js";
 import { CURRENT_POLICY_VERSION } from "@mianxiang/schema";
@@ -34,11 +34,13 @@ export class ReadingsService {
   async createReading(params: {
     userId: string;
     captureId: string;
+    /** Optional palm capture for a combined face+palm (手面相合参) reading. */
+    palmCaptureId?: string;
     locale: SupportedLocale;
     platformSurface: "weixin-mp" | "web" | "app-android" | "app-ios" | "app-harmony";
   }): Promise<ReadingResult> {
     const capture = await this.prisma.faceCapture.findFirst({
-      where: { id: params.captureId, userId: params.userId, deletedAt: null },
+      where: { id: params.captureId, userId: params.userId, kind: "face", deletedAt: null },
       include: { featureSnapshot: true },
     });
     if (!capture?.featureSnapshot) {
@@ -47,12 +49,27 @@ export class ReadingsService {
 
     const snapshot = featureSnapshotSchema.parse(capture.featureSnapshot.derivedFeatures);
 
+    let palm: { snapshotId: string; parsed: PalmFeatureSnapshot } | undefined;
+    if (params.palmCaptureId) {
+      const palmCapture = await this.prisma.faceCapture.findFirst({
+        where: { id: params.palmCaptureId, userId: params.userId, kind: "palm", deletedAt: null },
+        include: { featureSnapshot: true },
+      });
+      if (!palmCapture?.featureSnapshot) {
+        throw new NotFoundException("Palm capture not found (or its data has been deleted).");
+      }
+      palm = {
+        snapshotId: palmCapture.featureSnapshot.id,
+        parsed: palmFeatureSnapshotSchema.parse(palmCapture.featureSnapshot.derivedFeatures),
+      };
+    }
+
     // Consume BEFORE the harness run so a crashed run can't produce free
     // readings; a fail-closed run reverses the charge below — the user must
     // never pay for output they didn't receive.
     await this.credits.consume(params.userId, READING_CREDIT_COST, "reading_consumed");
 
-    const runResult = await this.harness.runReading(snapshot, params.locale);
+    const runResult = await this.harness.runReading(snapshot, params.locale, palm?.parsed);
     if (runResult.status !== "succeeded") {
       await this.credits.refundConsumption(params.userId, READING_CREDIT_COST);
     }
@@ -68,7 +85,7 @@ export class ReadingsService {
     const harnessRun = await this.prisma.harnessRun.create({
       data: {
         kind: "reading",
-        contextPayload: { features: snapshot } as object,
+        contextPayload: { features: snapshot, ...(palm ? { palm: palm.parsed } : {}) } as object,
         constraintConfigVersion: CURRENT_POLICY_VERSION.version,
         attempts: runResult.attempts as unknown as object,
         finalStatus: runResult.status === "succeeded" ? "succeeded" : "fail_closed",
@@ -79,6 +96,7 @@ export class ReadingsService {
       data: {
         userId: params.userId,
         featureSnapshotId: capture.featureSnapshot.id,
+        ...(palm ? { palmSnapshotId: palm.snapshotId } : {}),
         harnessRunId: harnessRun.id,
         ...(runResult.status === "succeeded" ? { output: runResult.output as object } : {}),
         status: runResult.status === "succeeded" ? "succeeded" : "failed_closed",

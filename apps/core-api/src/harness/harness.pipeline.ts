@@ -5,6 +5,7 @@ import type {
   HarnessAttempt,
   HarnessContext,
   HarnessRunResult,
+  PalmFeatureSnapshot,
   RelationshipMode,
   SupportedLocale,
 } from "@mianxiang/schema";
@@ -31,8 +32,12 @@ export class HarnessPipeline {
     @Inject(ConvergenceOrchestrator) private readonly convergence: ConvergenceOrchestrator,
   ) {}
 
-  async runReading(snapshot: FeatureSnapshot, locale: SupportedLocale): Promise<HarnessRunResult> {
-    const context = this.contextBuilder.buildForReading(snapshot, locale);
+  async runReading(
+    snapshot: FeatureSnapshot,
+    locale: SupportedLocale,
+    palm?: PalmFeatureSnapshot,
+  ): Promise<HarnessRunResult> {
+    const context = this.contextBuilder.buildForReading(snapshot, locale, palm);
     return this.execute("reading", context);
   }
 
@@ -41,8 +46,9 @@ export class HarnessPipeline {
     snapshotB: FeatureSnapshot,
     relationshipMode: RelationshipMode,
     locale: SupportedLocale,
+    palms?: { palmA: PalmFeatureSnapshot; palmB: PalmFeatureSnapshot },
   ): Promise<HarnessRunResult> {
-    const context = this.contextBuilder.buildForCompatibility(snapshotA, snapshotB, relationshipMode, locale);
+    const context = this.contextBuilder.buildForCompatibility(snapshotA, snapshotB, relationshipMode, locale, palms);
     return this.execute("compatibility", context);
   }
 

@@ -1,6 +1,6 @@
 import { Injectable, ServiceUnavailableException, UnprocessableEntityException } from "@nestjs/common";
-import type { LandmarkExtractionResponse } from "@mianxiang/schema";
-import { landmarkExtractionResponseSchema } from "@mianxiang/schema";
+import type { LandmarkExtractionResponse, PalmLandmarkExtractionResponse } from "@mianxiang/schema";
+import { landmarkExtractionResponseSchema, palmLandmarkExtractionResponseSchema } from "@mianxiang/schema";
 import { requireProviderConfig } from "@mianxiang/config";
 
 /**
@@ -13,6 +13,20 @@ import { requireProviderConfig } from "@mianxiang/config";
 @Injectable()
 export class VisionClientService {
   async extractLandmarks(imageBuffer: Buffer, filename: string, contentType: string): Promise<LandmarkExtractionResponse> {
+    const body = await this.post("/v1/landmarks", imageBuffer, filename, contentType);
+    return landmarkExtractionResponseSchema.parse(body);
+  }
+
+  async extractPalmLandmarks(
+    imageBuffer: Buffer,
+    filename: string,
+    contentType: string,
+  ): Promise<PalmLandmarkExtractionResponse> {
+    const body = await this.post("/v1/palm-landmarks", imageBuffer, filename, contentType);
+    return palmLandmarkExtractionResponseSchema.parse(body);
+  }
+
+  private async post(path: string, imageBuffer: Buffer, filename: string, contentType: string): Promise<unknown> {
     const { VISION_SERVICE_URL } = requireProviderConfig("core", process.env);
 
     const form = new FormData();
@@ -20,7 +34,7 @@ export class VisionClientService {
 
     let response: Response;
     try {
-      response = await fetch(`${VISION_SERVICE_URL}/v1/landmarks`, { method: "POST", body: form });
+      response = await fetch(`${VISION_SERVICE_URL}${path}`, { method: "POST", body: form });
     } catch (err) {
       throw new ServiceUnavailableException(
         `vision-service unreachable at ${VISION_SERVICE_URL}: ${(err as Error).message}`,
@@ -35,7 +49,6 @@ export class VisionClientService {
       throw new ServiceUnavailableException(`vision-service returned HTTP ${response.status}`);
     }
 
-    const body = (await response.json()) as unknown;
-    return landmarkExtractionResponseSchema.parse(body);
+    return response.json();
   }
 }

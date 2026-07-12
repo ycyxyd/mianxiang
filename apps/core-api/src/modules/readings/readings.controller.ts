@@ -5,6 +5,7 @@ import { ReadingsService, type ReadingResult } from "./readings.service.js";
 
 const createReadingSchema = z.object({
   captureId: z.string().uuid(),
+  palmCaptureId: z.string().uuid().optional(),
   locale: z.enum(["zh-CN", "en", "de"]),
   platformSurface: z.enum(["weixin-mp", "web", "app-android", "app-ios", "app-harmony"]).default("web"),
 });
@@ -20,6 +21,7 @@ export class ReadingsController {
     return this.readingsService.createReading({
       userId: req.userId,
       captureId: fields.captureId,
+      ...(fields.palmCaptureId ? { palmCaptureId: fields.palmCaptureId } : {}),
       locale: fields.locale,
       platformSurface: fields.platformSurface,
     });

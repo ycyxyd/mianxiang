@@ -18,6 +18,7 @@ const createCaptureFieldsSchema = z.object({
   consentRecordId: z.string().uuid(),
   platformSurface: z.enum(["weixin-mp", "web", "app-android", "app-ios", "app-harmony"]),
   captureSource: z.enum(["upload", "camera"]).default("upload"),
+  kind: z.enum(["face", "palm"]).default("face"),
 });
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -42,6 +43,7 @@ export class CapturesController {
       consentRecordId: fields.consentRecordId,
       platformSurface: fields.platformSurface,
       captureSource: fields.captureSource,
+      kind: fields.kind,
       imageBuffer: file.buffer,
       contentType: file.mimetype,
     });

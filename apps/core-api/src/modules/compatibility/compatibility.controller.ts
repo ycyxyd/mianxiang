@@ -7,6 +7,8 @@ import { CompatibilityService, type CompatibilityResult } from "./compatibility.
 const createCompatibilitySchema = z.object({
   captureIdA: z.string().uuid(),
   captureIdB: z.string().uuid(),
+  palmCaptureIdA: z.string().uuid().optional(),
+  palmCaptureIdB: z.string().uuid().optional(),
   relationshipMode: relationshipModeSchema,
   locale: z.enum(["zh-CN", "en", "de"]),
 });
@@ -23,6 +25,8 @@ export class CompatibilityController {
       userId: req.userId,
       captureIdA: fields.captureIdA,
       captureIdB: fields.captureIdB,
+      ...(fields.palmCaptureIdA ? { palmCaptureIdA: fields.palmCaptureIdA } : {}),
+      ...(fields.palmCaptureIdB ? { palmCaptureIdB: fields.palmCaptureIdB } : {}),
       relationshipMode: fields.relationshipMode,
       locale: fields.locale,
     });

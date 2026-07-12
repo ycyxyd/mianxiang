@@ -1,8 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
-import type { FaceLandmarks, FeatureSnapshot } from "@mianxiang/schema";
-import { featureSnapshotSchema } from "@mianxiang/schema";
+import type {
+  FaceLandmarks,
+  FeatureSnapshot,
+  HandLandmarks,
+  PalmFeatureSnapshot,
+  PalmLineMeasurement,
+} from "@mianxiang/schema";
+import { featureSnapshotSchema, palmFeatureSnapshotSchema } from "@mianxiang/schema";
 import {
+  buildPalmLineFeatures,
+  computePalmFeatures,
   computeSantingRatios,
   computeShierGongFeatures,
   computeWuxingFeatures,
@@ -34,5 +42,24 @@ export class FeatureExtractionService {
     };
 
     return featureSnapshotSchema.parse(snapshot);
+  }
+
+  /** Palm counterpart of extract(): 21-point hand geometry (五行手型/指比)
+   *  plus the CV line measurements, re-validated against the shared contract. */
+  extractPalm(landmarks: HandLandmarks, lines: readonly PalmLineMeasurement[] | null): PalmFeatureSnapshot {
+    const palm = computePalmFeatures(landmarks.points, landmarks.handedness);
+    if (lines && lines.length > 0) {
+      palm.measurements.push(...buildPalmLineFeatures(lines));
+    }
+
+    const snapshot: PalmFeatureSnapshot = {
+      snapshotId: randomUUID(),
+      palm,
+      computedAt: new Date().toISOString(),
+      visionServiceVersion: landmarks.modelVersion,
+      ruleEngineVersion: RULE_ENGINE_VERSION,
+    };
+
+    return palmFeatureSnapshotSchema.parse(snapshot);
   }
 }

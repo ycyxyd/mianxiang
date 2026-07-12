@@ -1,6 +1,6 @@
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
-import type { CompatibilityOutput, RelationshipMode, SupportedLocale } from "@mianxiang/schema";
-import { CURRENT_POLICY_VERSION, featureSnapshotSchema } from "@mianxiang/schema";
+import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import type { CompatibilityOutput, PalmFeatureSnapshot, RelationshipMode, SupportedLocale } from "@mianxiang/schema";
+import { CURRENT_POLICY_VERSION, featureSnapshotSchema, palmFeatureSnapshotSchema } from "@mianxiang/schema";
 import { PrismaService } from "../../common/prisma.service.js";
 import { HarnessPipeline } from "../../harness/harness.pipeline.js";
 import { CreditsService } from "../credits/credits.service.js";
@@ -34,15 +34,22 @@ export class CompatibilityService {
     userId: string;
     captureIdA: string;
     captureIdB: string;
+    /** Optional palm captures enabling the wuxing_hand_cycle dimension —
+     *  provide BOTH or NEITHER; a one-sided hand comparison is meaningless. */
+    palmCaptureIdA?: string;
+    palmCaptureIdB?: string;
     relationshipMode: RelationshipMode;
     locale: SupportedLocale;
   }): Promise<CompatibilityResult> {
     if (params.captureIdA === params.captureIdB) {
       throw new NotFoundException("Two different captures are required for a compatibility report.");
     }
+    if (Boolean(params.palmCaptureIdA) !== Boolean(params.palmCaptureIdB)) {
+      throw new BadRequestException("Palm captures must be provided for both people or for neither.");
+    }
 
     const captures = await this.prisma.faceCapture.findMany({
-      where: { id: { in: [params.captureIdA, params.captureIdB] }, userId: params.userId, deletedAt: null },
+      where: { id: { in: [params.captureIdA, params.captureIdB] }, userId: params.userId, kind: "face", deletedAt: null },
       include: { featureSnapshot: true },
     });
 
@@ -55,11 +62,46 @@ export class CompatibilityService {
     const snapshotA = featureSnapshotSchema.parse(captureA.featureSnapshot.derivedFeatures);
     const snapshotB = featureSnapshotSchema.parse(captureB.featureSnapshot.derivedFeatures);
 
+    let palms:
+      | { palmA: PalmFeatureSnapshot; palmB: PalmFeatureSnapshot; snapshotIdA: string; snapshotIdB: string }
+      | undefined;
+    if (params.palmCaptureIdA && params.palmCaptureIdB) {
+      if (params.palmCaptureIdA === params.palmCaptureIdB) {
+        throw new BadRequestException("Two different palm captures are required.");
+      }
+      const palmCaptures = await this.prisma.faceCapture.findMany({
+        where: {
+          id: { in: [params.palmCaptureIdA, params.palmCaptureIdB] },
+          userId: params.userId,
+          kind: "palm",
+          deletedAt: null,
+        },
+        include: { featureSnapshot: true },
+      });
+      const palmCaptureA = palmCaptures.find((c) => c.id === params.palmCaptureIdA);
+      const palmCaptureB = palmCaptures.find((c) => c.id === params.palmCaptureIdB);
+      if (!palmCaptureA?.featureSnapshot || !palmCaptureB?.featureSnapshot) {
+        throw new NotFoundException("One or both palm captures not found (or their data has been deleted).");
+      }
+      palms = {
+        palmA: palmFeatureSnapshotSchema.parse(palmCaptureA.featureSnapshot.derivedFeatures),
+        palmB: palmFeatureSnapshotSchema.parse(palmCaptureB.featureSnapshot.derivedFeatures),
+        snapshotIdA: palmCaptureA.featureSnapshot.id,
+        snapshotIdB: palmCaptureB.featureSnapshot.id,
+      };
+    }
+
     // Same charge-then-reverse pattern as readings: consume before the run,
     // reverse on fail-closed so nobody pays for a withheld result.
     await this.credits.consume(params.userId, COMPATIBILITY_CREDIT_COST, "compatibility_consumed");
 
-    const runResult = await this.harness.runCompatibility(snapshotA, snapshotB, params.relationshipMode, params.locale);
+    const runResult = await this.harness.runCompatibility(
+      snapshotA,
+      snapshotB,
+      params.relationshipMode,
+      params.locale,
+      palms ? { palmA: palms.palmA, palmB: palms.palmB } : undefined,
+    );
     if (runResult.status !== "succeeded") {
       await this.credits.refundConsumption(params.userId, COMPATIBILITY_CREDIT_COST);
     }
@@ -67,7 +109,12 @@ export class CompatibilityService {
     const harnessRun = await this.prisma.harnessRun.create({
       data: {
         kind: "compatibility",
-        contextPayload: { personA: snapshotA, personB: snapshotB, relationshipMode: params.relationshipMode } as object,
+        contextPayload: {
+          personA: snapshotA,
+          personB: snapshotB,
+          ...(palms ? { personAPalm: palms.palmA, personBPalm: palms.palmB } : {}),
+          relationshipMode: params.relationshipMode,
+        } as object,
         constraintConfigVersion: CURRENT_POLICY_VERSION.version,
         attempts: runResult.attempts as unknown as object,
         finalStatus: runResult.status === "succeeded" ? "succeeded" : "fail_closed",
@@ -79,6 +126,7 @@ export class CompatibilityService {
         userId: params.userId,
         personASnapshotId: captureA.featureSnapshot.id,
         personBSnapshotId: captureB.featureSnapshot.id,
+        ...(palms ? { personAPalmSnapshotId: palms.snapshotIdA, personBPalmSnapshotId: palms.snapshotIdB } : {}),
         relationshipMode: params.relationshipMode,
         harnessRunId: harnessRun.id,
         ...(runResult.status === "succeeded" ? { output: runResult.output as object } : {}),
