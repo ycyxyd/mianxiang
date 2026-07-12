@@ -53,12 +53,22 @@ const smsSchema = z.object({
   ALIYUN_SMS_TEMPLATE_CODE: z.string().min(1),
 });
 
-const pushSchema = z.object({
+// Push channels are validated independently (same pattern as payments):
+// JPush covers native apps, WeChat one-time subscribe messages cover the
+// mini program — a deployment may run either without the other.
+const jpushSchema = z.object({
   JPUSH_APP_KEY: z.string().min(1),
   JPUSH_MASTER_SECRET: z.string().min(1),
+});
+
+const weixinSubscribeSchema = z.object({
   WECHAT_MP_APP_ID: z.string().min(1),
   WECHAT_MP_APP_SECRET: z.string().min(1),
+  /** Approved 一次性订阅消息 template for "result ready" notifications. */
+  WECHAT_MP_SUBSCRIBE_TEMPLATE_ID: z.string().min(1),
 });
+
+const pushSchema = jpushSchema.merge(weixinSubscribeSchema);
 
 // Same two variables as pushSchema's WeChat pair, validated independently so
 // WeChat login (jscode2session) can be configured without JPush credentials.
@@ -106,4 +116,6 @@ export const providerEnvSchemas = {
   wechat_pay: wechatPaySchema,
   alipay: alipaySchema,
   wechat_mp: wechatMpSchema,
+  jpush: jpushSchema,
+  weixin_subscribe: weixinSubscribeSchema,
 } as const;

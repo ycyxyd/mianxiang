@@ -6,6 +6,7 @@ import { HarnessPipeline } from "../../harness/harness.pipeline.js";
 import { CURRENT_POLICY_VERSION } from "@mianxiang/schema";
 import { CreditsService } from "../credits/credits.service.js";
 import { READING_CREDIT_COST } from "../orders/skus.js";
+import { PushService } from "../push/push.service.js";
 
 const LOCALE_TO_DB = { "zh-CN": "zh_CN", en: "en", de: "de" } as const;
 
@@ -29,6 +30,7 @@ export class ReadingsService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(HarnessPipeline) private readonly harness: HarnessPipeline,
     @Inject(CreditsService) private readonly credits: CreditsService,
+    @Inject(PushService) private readonly push: PushService,
   ) {}
 
   async createReading(params: {
@@ -104,6 +106,11 @@ export class ReadingsService {
         locale: LOCALE_TO_DB[params.locale],
       },
     });
+
+    if (runResult.status === "succeeded") {
+      // Fire-and-forget: a push hiccup must never fail the reading response.
+      void this.push.notifyResultReady(params.userId, LOCALE_TO_DB[params.locale], "pages/reading/reading");
+    }
 
     return {
       readingId: reading.id,

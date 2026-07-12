@@ -19,6 +19,8 @@ import { createStorageProvider } from "../providers/storage/storage.factory.js";
 import { PaymentChannelRegistry } from "../providers/payment/payment-channel.registry.js";
 import { OtpService } from "./auth/otp.service.js";
 import { WechatAuthService } from "./auth/wechat-auth.service.js";
+import { PushService } from "./push/push.service.js";
+import { PushController } from "./push/push.controller.js";
 import { CreditsService } from "./credits/credits.service.js";
 import { OrdersService } from "./orders/orders.service.js";
 import { OrdersController } from "./orders/orders.controller.js";
@@ -34,6 +36,7 @@ import { PaymentNotifyController } from "./orders/payment-notify.controller.js";
     CompatibilityController,
     OrdersController,
     PaymentNotifyController,
+    PushController,
   ],
   providers: [
     PrismaService,
@@ -50,6 +53,7 @@ import { PaymentNotifyController } from "./orders/payment-notify.controller.js";
     PaymentChannelRegistry,
     OtpService,
     WechatAuthService,
+    PushService,
     {
       provide: STORAGE_PROVIDER_TOKEN,
       // Fail-fast at bootstrap: an incomplete OSS/COS config prevents the app
