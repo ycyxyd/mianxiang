@@ -16,7 +16,10 @@ export const traitSchema = z.object({
   narrative: z.string().min(1).max(600),
   tone: traitToneSchema,
   sourceFeatureRefs: z.array(featureRefSchema).min(1),
-  theoryBasis: z.enum(["santing_wuyan", "shier_gong", "wuxing"]),
+  // Mirrors measuredFeatureSchema.theoryBasis: combined face+palm (手面相合参)
+  // readings cite palm.* features, so traits must be able to declare the
+  // palm theory bases too — not mislabel them under a face basis.
+  theoryBasis: z.enum(["santing_wuyan", "shier_gong", "wuxing", "wuxing_hand", "five_fingers", "palm_lines"]),
 });
 export type Trait = z.infer<typeof traitSchema>;
 
@@ -58,7 +61,10 @@ export const readingOutputToolSchema = {
               items: { type: "string" },
               description: "Must exactly match featureRef ids provided in the context — never invent one.",
             },
-            theoryBasis: { type: "string", enum: ["santing_wuyan", "shier_gong", "wuxing"] },
+            theoryBasis: {
+              type: "string",
+              enum: ["santing_wuyan", "shier_gong", "wuxing", "wuxing_hand", "five_fingers", "palm_lines"],
+            },
           },
         },
       },
