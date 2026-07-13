@@ -5,8 +5,9 @@
 | 层 | 工具 | 位置 | 当前规模 |
 |---|---|---|---|
 | 契约/单元（TS 包） | vitest | packages/{schema,config,rule-engine,i18n-content} | schema 9 · config 5 · rule-engine 33 · i18n 3 |
-| core-api 单元 | vitest | apps/core-api/src/**/*.test.ts | 65 |
-| vision-service | pytest | apps/vision-service/tests | 16 |
+| core-api 单元 | vitest | apps/core-api/src/**/*.test.ts | 73 |
+| core-api HTTP E2E | vitest（`pnpm test:e2e`，需 docker Postgres/Redis） | apps/core-api/test/e2e | 9（真实应用+真库；断言 fail-closed 配置契约） |
+| vision-service | pytest（含整机 HTTP 集成，真实双模型推理） | apps/vision-service/tests | 23 |
 | Web E2E（UI 冒烟） | Playwright (Pixel 7, zh-CN) | apps/client/e2e | 10 |
 | Web E2E（全栈） | Playwright，`E2E_FULL_STACK=1` 门控 | apps/client/e2e/*.fullstack.* | 真实后端链路 |
 | 小程序自动化 | miniprogram-automator | apps/client/e2e-mp/run.mjs | 3 场景（需微信开发者工具） |
