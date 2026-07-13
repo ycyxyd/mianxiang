@@ -1,12 +1,17 @@
+# CI（批准方案 Phase 0 交付物，随 Phase 1-5 演进到当前形态）。四条独立作业：
+#  node-unit — TS 包构建 + typecheck + 单元测试 + 文案治理 lint
+#  core-e2e  — 真实 Nest 应用 + 服务容器 Postgres/Redis 的 HTTP E2E（fail-closed 契约）
+#  vision    — Python 3.12 + 真实 MediaPipe 双模型下载 + 全部 pytest（含整机推理）
+#  client    — H5/小程序双构建 + 小程序包禁词扫描（合规闸，命中即红） + Playwright 冒烟
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
 
 jobs:
-  node-workspace:
+  node-unit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,14 +20,55 @@ jobs:
           version: 11.6.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22 # pnpm 11 requires Node >= 22.13 (node:sqlite)
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @mianxiang/core-api prisma:generate
-      - run: pnpm -r build
-      - run: pnpm -r typecheck
-      - run: pnpm -r test
+      - name: Build packages
+        run: pnpm --filter "@mianxiang/schema" --filter "@mianxiang/config" --filter "@mianxiang/rule-engine" --filter "@mianxiang/i18n-content" build
+      - run: pnpm --filter @mianxiang/core-api typecheck
+      - name: Unit tests (client excluded — its Playwright job runs separately)
+        run: pnpm -r --filter "!@mianxiang/client" test
       - run: pnpm --filter @mianxiang/i18n-content lint:governance
+
+  core-e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mianxiang
+          POSTGRES_PASSWORD: mianxiang
+          POSTGRES_DB: mianxiang
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mianxiang" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.6.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @mianxiang/core-api prisma:generate
+      - name: Build workspace deps
+        run: pnpm --filter "@mianxiang/schema" --filter "@mianxiang/config" --filter "@mianxiang/rule-engine" build
+      - name: Migrate (deploy — non-interactive)
+        run: pnpm --filter @mianxiang/core-api exec prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://mianxiang:mianxiang@127.0.0.1:5434/mianxiang
+      - name: HTTP E2E (real app + real DB; asserts configuration_required fail-closed)
+        run: pnpm --filter @mianxiang/core-api test:e2e
+        env:
+          E2E_DATABASE_URL: postgresql://mianxiang:mianxiang@127.0.0.1:5434/mianxiang
+          E2E_REDIS_URL: redis://127.0.0.1:6379
 
   vision-service:
     runs-on: ubuntu-latest
@@ -33,5 +79,41 @@ jobs:
           python-version: "3.12"
       - working-directory: apps/vision-service
         run: pip install -e ".[dev]"
-      - working-directory: apps/vision-service
-        run: pytest -v
+      - name: Download real MediaPipe models (no mock fallback exists by design)
+        working-directory: apps/vision-service
+        run: |
+          curl -sL -o models/face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+          curl -sL -o models/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+      - name: pytest (incl. whole-app dual-model HTTP inference)
+        working-directory: apps/vision-service
+        run: python -m pytest -v
+
+  client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.6.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build i18n content (compile-time variant isolation)
+        run: pnpm --filter "@mianxiang/schema" --filter "@mianxiang/i18n-content" build
+      - name: Build H5 + weixin-mp
+        working-directory: apps/client
+        run: pnpm build:h5 && pnpm build:mp-weixin
+      - name: 小程序包禁词扫描（合规闸）
+        working-directory: apps/client
+        run: |
+          if grep -rl "算命\|占卜\|姻缘\|面相\|看相\|风水\|生辰八字" dist/build/mp-weixin; then
+            echo "::error::banned physiognomy terms found in the mp-weixin bundle"
+            exit 1
+          fi
+      - name: Playwright smokes
+        working-directory: apps/client
+        run: |
+          npx playwright install chromium --with-deps
+          npx playwright test --project=ui-smoke
