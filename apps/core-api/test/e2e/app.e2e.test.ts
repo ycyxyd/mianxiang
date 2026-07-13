@@ -171,3 +171,64 @@ describe("fail-closed configuration contract over HTTP", () => {
     expect(status).toBe(400);
   });
 });
+
+describe("consent revocation gate over HTTP (privacy contract)", () => {
+  it("grant → revoke → photo upload is refused with 403 before vision/storage", async () => {
+    const guest = await api("/auth/guest", { method: "POST", body: JSON.stringify({}) });
+    const token = guest.body.token as string;
+    createdUserIds.push(guest.body.userId);
+
+    const consent = await api("/consent", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ purposes: ["photo_processing"] }),
+    });
+    const consentId = consent.body.consentRecordIds.photo_processing as string;
+
+    const revoke = await api(`/consent/${consentId}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(revoke.status).toBe(200);
+    expect(revoke.body.revoked).toBe(true);
+
+    // Real multipart upload — must be rejected by the consent gate, which
+    // fires before the vision service or storage are ever contacted.
+    const form = new FormData();
+    form.append("file", new Blob([Buffer.from("fake-jpeg")], { type: "image/jpeg" }), "photo.jpg");
+    form.append("consentRecordId", consentId);
+    form.append("platformSurface", "web");
+    form.append("captureSource", "upload");
+    form.append("kind", "face");
+    const upload = await fetch(`${baseUrl}/captures`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    expect(upload.status).toBe(403);
+    const body = (await upload.json()) as { message?: string };
+    expect(body.message).toMatch(/consent/i);
+  });
+
+  it("revoking someone ELSE's consent record does not touch it", async () => {
+    const userA = await api("/auth/guest", { method: "POST", body: JSON.stringify({}) });
+    const userB = await api("/auth/guest", { method: "POST", body: JSON.stringify({}) });
+    createdUserIds.push(userA.body.userId, userB.body.userId);
+
+    const consentA = await api("/consent", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${userA.body.token}` },
+      body: JSON.stringify({ purposes: ["photo_processing"] }),
+    });
+    const consentIdA = consentA.body.consentRecordIds.photo_processing as string;
+
+    // B attempts to revoke A's record — scoped updateMany must be a no-op.
+    await api(`/consent/${consentIdA}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${userB.body.token}` },
+    });
+
+    const record = await prisma.consentRecord.findUnique({ where: { id: consentIdA } });
+    expect(record?.revokedAt).toBeNull();
+  });
+});
