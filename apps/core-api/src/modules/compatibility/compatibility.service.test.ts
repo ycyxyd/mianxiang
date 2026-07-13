@@ -88,6 +88,8 @@ describe("CompatibilityService.createReport", () => {
 
     expect(result.status).toBe("succeeded");
     expect(result.output).toEqual(VALID_LOW_SCORE_COMPATIBILITY);
+    expect(credits.consume).toHaveBeenCalledWith("u1", 2, "compatibility_consumed");
+    expect(credits.refundConsumption).not.toHaveBeenCalled();
   });
 
   it("fail_closed run persists WITHOUT output — no draft ever reaches the user-readable field", async () => {
@@ -106,6 +108,9 @@ describe("CompatibilityService.createReport", () => {
     expect(result.output).toBeNull();
     expect(created[0]).not.toHaveProperty("output");
     expect(created[0]?.status).toBe("failed_closed");
+    // charge-then-reverse: nobody pays for a withheld result
+    expect(credits.consume).toHaveBeenCalledTimes(1);
+    expect(credits.refundConsumption).toHaveBeenCalledWith("u1", 2);
   });
 
   it("rejects using the same capture twice", async () => {
