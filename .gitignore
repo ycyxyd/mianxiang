@@ -18,6 +18,5 @@ apps/client/unpackage/
 apps/client/dist/
 
 # local tooling / machine-specific
-.codegraph/
 .claude/settings.local.json
 .claude/*.lock
